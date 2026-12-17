@@ -2,7 +2,7 @@
 /**
  * Block: Levels / Niveaux de pratique
  *
- * Displays practice levels with colored cards.
+ * Displays practice levels as cards.
  *
  * @package Lemur
  */
@@ -15,8 +15,8 @@ $index = lemur_get_block_index();
 $title = $data['title'] ?? __('Niveaux de pratique', 'lemur');
 $intro = $data['intro'] ?? '';
 $levels = $data['levels'] ?? [];
+$level_icons = ['footprints', 'shield-check', 'trending-up'];
 
-// Skip block if no levels
 if (empty($levels)) {
     return;
 }
@@ -24,7 +24,7 @@ if (empty($levels)) {
 
 <section
     class="block-levels"
-    aria-labelledby="levels-title-<?php echo esc_attr($index); ?>"
+    <?php if ($title) : ?>aria-labelledby="levels-title-<?php echo esc_attr($index); ?>"<?php endif; ?>
 >
     <div class="container">
         <header class="block-levels__header">
@@ -41,20 +41,13 @@ if (empty($levels)) {
             <?php endif; ?>
         </header>
 
-        <div class="levels-grid">
-            <?php foreach ($levels as $level) : ?>
-                <?php
-                $border_style = !empty($level['color'])
-                    ? sprintf('border-color: %s;', esc_attr($level['color']))
-                    : '';
-                ?>
-                <div class="level-card" <?php echo $border_style ? sprintf('style="%s"', $border_style) : ''; ?>>
+        <ol class="levels-grid" role="list">
+            <?php foreach (array_values($levels) as $position => $level) : ?>
+                <li class="level-card">
                     <div class="level-card__header">
-                        <?php if (!empty($level['icon'])) : ?>
-                            <span class="level-card__icon" aria-hidden="true">
-                                <?php echo esc_html($level['icon']); ?>
-                            </span>
-                        <?php endif; ?>
+                        <span class="level-card__icon">
+                            <?php lemur_the_ui_icon($level_icons[$position] ?? 'route', ['width' => 28, 'height' => 28]); ?>
+                        </span>
 
                         <?php if (!empty($level['title'])) : ?>
                             <h3 class="level-card__title">
@@ -65,7 +58,7 @@ if (empty($levels)) {
 
                     <?php if (!empty($level['description'])) : ?>
                         <p class="level-card__description">
-                            <?php echo esc_html($level['description']); ?>
+                            <?php echo esc_html(str_replace([' ?', ' !'], ["\u{202F}?", "\u{202F}!"], $level['description'])); ?>
                         </p>
                     <?php endif; ?>
 
@@ -75,8 +68,8 @@ if (empty($levels)) {
                             <?php echo esc_html($level['requirements']); ?>
                         </div>
                     <?php endif; ?>
-                </div>
+                </li>
             <?php endforeach; ?>
-        </div>
+        </ol>
     </div>
 </section>

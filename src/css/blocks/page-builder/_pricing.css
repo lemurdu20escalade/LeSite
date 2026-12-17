@@ -1,0 +1,79 @@
+/**
+ * Page builder: Pricing
+ *
+ * @package Lemur
+ */
+
+.block-pricing__grid {
+  display: grid;
+  gap: var(--spacing-6) var(--grid-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.block-pricing__card {
+  position: relative;
+  background-color: var(--color-bg-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  padding: var(--spacing-8);
+}
+
+.block-pricing__card--highlighted {
+  border: var(--border-accent);
+}
+
+.block-pricing__badge {
+  position: absolute;
+  top: 0;
+  left: var(--spacing-8);
+  transform: translateY(-50%);
+  background-color: var(--color-bg-accent);
+  color: var(--color-text-inverse);
+  padding: var(--spacing-1) var(--spacing-4);
+  border-radius: var(--borderRadius-full);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+}
+
+.block-pricing__plan-name {
+  font-size: var(--fontSize-xl);
+  margin-bottom: var(--spacing-4);
+}
+
+.block-pricing__price {
+  margin-bottom: var(--spacing-6);
+}
+
+.block-pricing__amount {
+  font-size: var(--fontSize-4xl);
+  font-weight: var(--fontWeight-extrabold);
+  color: var(--color-primary-600);
+}
+
+.block-pricing__period {
+  color: var(--color-text-muted);
+}
+
+.block-pricing__features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacing-8);
+}
+
+.block-pricing__feature {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.block-pricing__check {
+  flex-shrink: 0;
+  color: var(--color-primary-600);
+  margin-top: 2px;
+}
+
+.block-pricing__cta {
+  width: 100%;
+}

@@ -15,7 +15,6 @@ $index = lemur_get_block_index();
 $title = $data['title'] ?? __('Nos partenaires', 'lemur');
 $partners = $data['partners'] ?? [];
 
-// Skip block if no partners
 if (empty($partners)) {
     return;
 }
@@ -67,7 +66,7 @@ if (empty($partners)) {
                             <?php
                             printf(
                                 /* translators: %s: partner name */
-                                esc_html__('Visiter le site de %s (nouvel onglet)', 'lemur'),
+                                esc_html__('Visiter le site de %s (ouvre dans un nouvel onglet)', 'lemur'),
                                 esc_html($partner_name)
                             );
                             ?>

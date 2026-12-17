@@ -1,35 +1,58 @@
 /**
  * Site Header Component
  *
- * Handles sticky header behavior with hide/show on scroll direction.
- * Manages mobile menu toggle and keyboard accessibility.
+ * Hides the fixed header on scroll down, shows it on scroll up, and drives
+ * the two disclosures of the header: the mobile panel and the submenus.
  *
  * @package Lemur
  */
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+const SCROLL_THRESHOLD = 100;
+const SCROLL_DELTA = 10;
+const SUBMENU_ITEM_SELECTOR = '.nav-menu__item.has-submenu';
+const SUBMENU_TOGGLE_SELECTOR = ':scope > .nav-menu__toggle';
+
+function isSubmenuOpen(item) {
+    return item.querySelector(SUBMENU_TOGGLE_SELECTOR).getAttribute('aria-expanded') === 'true';
+}
+
+function setSubmenuOpen(item, isOpen) {
+    item.querySelector(SUBMENU_TOGGLE_SELECTOR).setAttribute('aria-expanded', String(isOpen));
+}
+
 /**
- * Alpine.js component for site header
- *
- * @returns {Object} Alpine component data
+ * The submenu is shown by CSS from the button's aria-expanded, so the state
+ * announced to assistive technologies is always the one displayed.
  */
+function bindSubmenu(item, signal) {
+    const toggle = item.querySelector(SUBMENU_TOGGLE_SELECTOR);
+
+    toggle.addEventListener('click', () => setSubmenuOpen(item, !isSubmenuOpen(item)), { signal });
+
+    // Touch and pen also fire pointerenter, right before the click that would toggle it back.
+    item.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') setSubmenuOpen(item, true);
+    }, { signal });
+
+    item.addEventListener('pointerleave', (event) => {
+        if (event.pointerType === 'mouse') setSubmenuOpen(item, false);
+    }, { signal });
+
+    item.addEventListener('focusout', (event) => {
+        if (!item.contains(event.relatedTarget)) setSubmenuOpen(item, false);
+    }, { signal });
+}
+
 export function siteHeader() {
     return {
-        // State
         mobileMenuOpen: false,
         isHidden: false,
         lastScrollY: 0,
-        scrollThreshold: 100,
         ticking: false,
+        submenuItems: [],
+        listeners: null,
 
-        // Bound handlers for proper cleanup
-        _boundOnScroll: null,
-        _boundOnResize: null,
-        _boundOnKeydown: null,
-        _focusTrapController: null,
-
-        /**
-         * Header bindings for Alpine x-bind
-         */
         get headerBindings() {
             return {
                 ':class': `{
@@ -39,169 +62,89 @@ export function siteHeader() {
             };
         },
 
-        /**
-         * Initialize component
-         */
         init() {
-            // Create bound handlers for proper cleanup
-            this._boundOnScroll = this.onScroll.bind(this);
-            this._boundOnResize = this.onResize.bind(this);
-            this._boundOnKeydown = this.onKeydown.bind(this);
+            this.listeners = new AbortController();
+            const { signal } = this.listeners;
 
-            // Listen for scroll
-            window.addEventListener('scroll', this._boundOnScroll, { passive: true });
+            this.submenuItems = [...this.$root.querySelectorAll(SUBMENU_ITEM_SELECTOR)];
+            this.submenuItems.forEach((item) => bindSubmenu(item, signal));
 
-            // Close mobile menu on resize to desktop
-            window.addEventListener('resize', this._boundOnResize);
+            window.addEventListener('scroll', () => this.onScroll(), { passive: true, signal });
+            window.matchMedia(DESKTOP_MEDIA_QUERY).addEventListener('change', (event) => {
+                if (event.matches) this.mobileMenuOpen = false;
+            }, { signal });
 
-            // Close mobile menu with Escape key
-            document.addEventListener('keydown', this._boundOnKeydown);
+            document.addEventListener('keydown', (event) => this.onKeydown(event), { signal });
+            document.addEventListener('pointerdown', (event) => this.onPointerDown(event), { signal });
+            this.$root.addEventListener('focusout', (event) => this.onFocusOut(event), { signal });
+        },
 
-            // Handle mobile menu state changes
-            this.$watch('mobileMenuOpen', (isOpen) => {
-                if (isOpen) {
-                    document.body.style.overflow = 'hidden';
-                    this.setupFocusTrap();
-                } else {
-                    document.body.style.overflow = '';
-                    this.removeFocusTrap();
-                }
+        onKeydown(event) {
+            if (event.key !== 'Escape') return;
+
+            if (this.mobileMenuOpen) {
+                this.mobileMenuOpen = false;
+                this.$refs.burger.focus();
+            }
+
+            this.submenuItems.filter(isSubmenuOpen).forEach((item) => {
+                const hadFocus = item.contains(document.activeElement);
+                setSubmenuOpen(item, false);
+                if (hadFocus) item.querySelector(SUBMENU_TOGGLE_SELECTOR).focus();
             });
         },
 
-        /**
-         * Handle resize event
-         */
-        onResize() {
-            if (window.innerWidth >= 1024 && this.mobileMenuOpen) {
+        // Touch browsers do not move focus on tap, so focusout alone would leave these open.
+        onPointerDown(event) {
+            if (!this.$root.contains(event.target)) {
+                this.mobileMenuOpen = false;
+            }
+
+            this.submenuItems
+                .filter((item) => !item.contains(event.target))
+                .forEach((item) => setSubmenuOpen(item, false));
+        },
+
+        // The panel does not trap focus: tabbing past its last link closes it
+        // instead of leaving focus on content hidden behind it.
+        onFocusOut(event) {
+            const next = event.relatedTarget;
+            if (next instanceof Node && !this.$root.contains(next)) {
                 this.mobileMenuOpen = false;
             }
         },
 
-        /**
-         * Handle keydown event
-         */
-        onKeydown(event) {
-            if (event.key === 'Escape' && this.mobileMenuOpen) {
-                this.mobileMenuOpen = false;
-                // Focus back to burger button
-                const burger = this.$refs.burger;
-                if (burger instanceof HTMLElement) {
-                    burger.focus();
-                }
-            }
-        },
-
-        /**
-         * Handle scroll event
-         */
         onScroll() {
-            if (!this.ticking) {
-                window.requestAnimationFrame(() => {
-                    this.handleScroll();
-                    this.ticking = false;
-                });
-                this.ticking = true;
-            }
+            if (this.ticking) return;
+
+            this.ticking = true;
+            window.requestAnimationFrame(() => {
+                this.handleScroll();
+                this.ticking = false;
+            });
         },
 
-        /**
-         * Process scroll direction and toggle header visibility
-         */
         handleScroll() {
             const currentScrollY = window.scrollY;
 
-            // Don't hide if mobile menu is open
             if (this.mobileMenuOpen) {
                 this.lastScrollY = currentScrollY;
                 return;
             }
 
-            // Don't hide at the top of the page
-            if (currentScrollY < this.scrollThreshold) {
+            if (currentScrollY < SCROLL_THRESHOLD) {
                 this.isHidden = false;
-                this.lastScrollY = currentScrollY;
-                return;
-            }
-
-            // Scrolling down: hide header
-            if (currentScrollY > this.lastScrollY + 10) {
+            } else if (currentScrollY > this.lastScrollY + SCROLL_DELTA) {
                 this.isHidden = true;
-            }
-            // Scrolling up: show header
-            else if (currentScrollY < this.lastScrollY - 10) {
+            } else if (currentScrollY < this.lastScrollY - SCROLL_DELTA) {
                 this.isHidden = false;
             }
 
             this.lastScrollY = currentScrollY;
         },
 
-        /**
-         * Setup focus trap within mobile menu
-         */
-        setupFocusTrap() {
-            const mobileMenu = this.$refs.mobileMenu;
-            if (!mobileMenu) return;
-
-            // Use AbortController for clean listener removal
-            this._focusTrapController = new AbortController();
-
-            const focusableElements = mobileMenu.querySelectorAll(
-                'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])'
-            );
-
-            if (focusableElements.length === 0) return;
-
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements[focusableElements.length - 1];
-
-            // Focus first element
-            if (firstElement instanceof HTMLElement) {
-                firstElement.focus();
-            }
-
-            // Handle tab key for focus trap
-            mobileMenu.addEventListener('keydown', (event) => {
-                if (event.key !== 'Tab') return;
-
-                if (event.shiftKey) {
-                    // Shift + Tab
-                    if (document.activeElement === firstElement) {
-                        event.preventDefault();
-                        if (lastElement instanceof HTMLElement) {
-                            lastElement.focus();
-                        }
-                    }
-                } else {
-                    // Tab
-                    if (document.activeElement === lastElement) {
-                        event.preventDefault();
-                        if (firstElement instanceof HTMLElement) {
-                            firstElement.focus();
-                        }
-                    }
-                }
-            }, { signal: this._focusTrapController.signal });
-        },
-
-        /**
-         * Remove focus trap
-         */
-        removeFocusTrap() {
-            if (this._focusTrapController) {
-                this._focusTrapController.abort();
-                this._focusTrapController = null;
-            }
-        },
-
-        /**
-         * Cleanup on destroy
-         */
         destroy() {
-            window.removeEventListener('scroll', this._boundOnScroll);
-            window.removeEventListener('resize', this._boundOnResize);
-            document.removeEventListener('keydown', this._boundOnKeydown);
-            this.removeFocusTrap();
+            this.listeners.abort();
         },
     };
 }

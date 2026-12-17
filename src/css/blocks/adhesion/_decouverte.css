@@ -1,0 +1,76 @@
+/**
+ * Block: Licence Découverte
+ *
+ * Trial session offer.
+ *
+ * @package Lemur
+ */
+
+.block-licence-decouverte {
+  padding-block: var(--section-space);
+}
+
+.decouverte-card {
+  display: grid;
+  gap: var(--spacing-6) var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .decouverte-card__content {
+    grid-column: span 8;
+  }
+
+  .decouverte-card__action {
+    grid-column: span 4;
+  }
+}
+
+.decouverte-card__title {
+  margin-bottom: var(--spacing-3);
+  font-size: var(--fontSize-3xl);
+}
+
+.decouverte-card__text {
+  max-width: 60ch;
+}
+
+.decouverte-card__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    color: var(--color-text-primary);
+    font-size: var(--fontSize-sm);
+    font-weight: var(--fontWeight-semibold);
+  }
+
+  & svg {
+    flex-shrink: 0;
+    color: var(--color-primary-600);
+  }
+}
+
+.decouverte-card__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+}
+
+.decouverte-card__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}

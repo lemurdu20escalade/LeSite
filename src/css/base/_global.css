@@ -2,7 +2,6 @@
  * Global Styles
  *
  * Base element styling that applies throughout the theme.
- * Uses design tokens for consistency.
  *
  * @package Lemur
  */
@@ -10,6 +9,16 @@
 /* Root scroll behavior */
 html {
   scroll-padding-top: var(--header-height);
+}
+
+/* A sticky section navigation sits under the header: what is scrolled to,
+   or focused with the keyboard, must clear both. */
+@media (min-width: 768px) {
+  html:has([data-section-nav]) {
+    --section-nav-height: 4.0625rem;
+
+    scroll-padding-top: calc(var(--header-height) + var(--section-nav-height));
+  }
 }
 
 /* Body layout */
@@ -44,14 +53,25 @@ main {
 
 /* Selection styling */
 ::selection {
-  background-color: var(--color-primary-200);
-  color: var(--color-text-primary);
+  background-color: var(--color-bg-accent);
+  color: var(--color-text-inverse);
 }
 
 /* Focus visible for all interactive elements */
 :focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
+}
+
+/* Superscript: no extra leading on its line, and the ordinal suffix stays
+   lowercase inside uppercase titles (French usage: 20e, not 20E) */
+sup {
+  position: relative;
+  top: -0.6em;
+  font-size: 0.6em;
+  line-height: 0;
+  vertical-align: baseline;
+  text-transform: none;
 }
 
 /* Horizontal rule */

@@ -1,9 +1,6 @@
 <?php
 /**
- * Members REST Endpoint
- *
- * Provides RGPD-compliant member directory API.
- * Only exposes first names for privacy.
+ * Member directory REST API, exposing first names only (GDPR data minimisation)
  *
  * @package Lemur\Rest
  */
@@ -15,35 +12,19 @@ namespace Lemur\Rest;
 use Lemur\MemberArea\Access\Capabilities;
 use Lemur\MemberArea\Access\RolesManager;
 
-/**
- * Members directory REST endpoint
- */
 class MembersEndpoint
 {
-    /**
-     * REST namespace
-     */
     public const NAMESPACE = 'lemur/v1';
 
-    /**
-     * User meta key for hiding from directory
-     */
     public const META_HIDE_FROM_DIRECTORY = '_lemur_hide_from_directory';
 
-    /**
-     * Initialize the endpoint
-     */
     public static function init(): void
     {
         add_action('rest_api_init', [self::class, 'registerRoutes'], 10);
     }
 
-    /**
-     * Register REST routes
-     */
     public static function registerRoutes(): void
     {
-        // GET /lemur/v1/members - List members (RGPD minimal)
         register_rest_route(self::NAMESPACE, '/members', [
             'methods'             => 'GET',
             'callback'            => [self::class, 'getMembers'],
@@ -71,7 +52,6 @@ class MembersEndpoint
             ],
         ]);
 
-        // GET /lemur/v1/members/count - Get total count
         register_rest_route(self::NAMESPACE, '/members/count', [
             'methods'             => 'GET',
             'callback'            => [self::class, 'getMembersCount'],
@@ -79,20 +59,11 @@ class MembersEndpoint
         ]);
     }
 
-    /**
-     * Check if user can view members directory
-     */
     public static function canViewMembers(): bool
     {
         return Capabilities::canAccessMemberArea();
     }
 
-    /**
-     * REST handler: Get members list
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
     public static function getMembers(\WP_REST_Request $request): \WP_REST_Response
     {
         $search = $request->get_param('search');
@@ -100,7 +71,6 @@ class MembersEndpoint
         $page = max(1, (int) $request->get_param('page'));
         $per_page = min(100, max(1, (int) $request->get_param('per_page')));
 
-        // Get all Lemur users
         $args = [
             'role__in' => [
                 RolesManager::ROLE_BUREAU,
@@ -114,36 +84,33 @@ class MembersEndpoint
             'paged'    => $page,
         ];
 
-        // Search filter
+        $meta_query = [];
         if (!empty($search)) {
-            $args['meta_query'] = [
-                [
-                    'key'     => 'first_name',
-                    'value'   => $search,
-                    'compare' => 'LIKE',
-                ],
+            $meta_query[] = [
+                'key'     => 'first_name',
+                'value'   => $search,
+                'compare' => 'LIKE',
             ];
         }
 
-        // Letter filter
-        if (!empty($letter) && strlen($letter) === 1) {
-            $args['meta_query'] = [
-                [
-                    'key'     => 'first_name',
-                    'value'   => '^' . $letter,
-                    'compare' => 'REGEXP',
-                ],
+        if (!empty($letter) && ctype_alpha($letter) && strlen($letter) === 1) {
+            $meta_query[] = [
+                'key'     => 'first_name',
+                'value'   => '^' . $letter,
+                'compare' => 'REGEXP',
             ];
+        }
+
+        if ($meta_query !== []) {
+            $args['meta_query'] = $meta_query;
         }
 
         $user_query = new \WP_User_Query($args);
         $users = $user_query->get_results();
 
-        // Format for RGPD compliance (first names only)
         $members = [];
 
         foreach ($users as $user) {
-            // Skip users who opted out of directory
             $hide = get_user_meta($user->ID, self::META_HIDE_FROM_DIRECTORY, true);
             if ($hide) {
                 continue;
@@ -152,7 +119,6 @@ class MembersEndpoint
             $members[] = self::formatMemberForApi($user);
         }
 
-        // Group by first letter
         $grouped = self::groupByLetter($members);
 
         return new \WP_REST_Response([
@@ -164,12 +130,6 @@ class MembersEndpoint
         ], 200);
     }
 
-    /**
-     * REST handler: Get members count
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
     public static function getMembersCount(\WP_REST_Request $request): \WP_REST_Response
     {
         $args = [
@@ -190,36 +150,28 @@ class MembersEndpoint
     }
 
     /**
-     * Format member for API response (RGPD compliant)
-     *
-     * @param \WP_User $user User object
      * @return array<string, mixed>
      */
     private static function formatMemberForApi(\WP_User $user): array
     {
-        // Get first name only (RGPD: data minimization)
         $first_name = get_user_meta($user->ID, 'first_name', true);
 
         if (empty($first_name)) {
-            // Fallback: use display name but truncate to first word
+            // The display name may include the surname: keep its first word only.
             $display_name = $user->display_name;
             $parts = explode(' ', $display_name);
             $first_name = $parts[0];
         }
 
-        // Determine role label
         $role_label = '';
         if (in_array(RolesManager::ROLE_BUREAU, $user->roles, true)) {
             $role_label = __('Bureau', 'lemur');
         }
 
-        // Get collectifs
         $collectifs = RolesManager::getUserCollectifs($user->ID);
 
-        // Generate obfuscated ID (prevents user enumeration)
         $obfuscated_id = self::obfuscateUserId($user->ID);
 
-        // Generate privacy-safe avatar (no email hash exposure)
         $avatar_url = self::getPrivacySafeAvatar($first_name);
 
         return [
@@ -233,32 +185,22 @@ class MembersEndpoint
     }
 
     /**
-     * Obfuscate user ID to prevent enumeration
-     *
-     * @param int $user_id WordPress user ID
-     * @return string Obfuscated ID
+     * Stable per user without revealing the WordPress ID, which would allow enumeration.
      */
     private static function obfuscateUserId(int $user_id): string
     {
-        $salt = defined('NONCE_SALT') ? NONCE_SALT : 'lemur_default_salt';
-        return substr(hash('sha256', $salt . $user_id), 0, 12);
+        return substr(hash('sha256', wp_salt('nonce') . $user_id), 0, 12);
     }
 
     /**
-     * Get privacy-safe avatar URL (no email hash)
-     *
-     * Uses UI Avatars service with first name initial only
-     *
-     * @param string $first_name First name for initial
-     * @return string Avatar URL
+     * Gravatar would publish a hash of the email address; UI Avatars only
+     * receives the initial.
      */
     private static function getPrivacySafeAvatar(string $first_name): string
     {
         $initial = mb_substr($first_name, 0, 1);
         $initial = urlencode(strtoupper($initial));
 
-        // UI Avatars - generates avatars from initials, no personal data
-        // Colors based on Lemur theme
         return sprintf(
             'https://ui-avatars.com/api/?name=%s&size=80&background=4a7c59&color=ffffff&bold=true',
             $initial
@@ -266,9 +208,7 @@ class MembersEndpoint
     }
 
     /**
-     * Group members by first letter
-     *
-     * @param array<array<string, mixed>> $members Members array
+     * @param array<array<string, mixed>> $members
      * @return array<string, array<array<string, mixed>>>
      */
     private static function groupByLetter(array $members): array
@@ -285,15 +225,12 @@ class MembersEndpoint
             $grouped[$letter][] = $member;
         }
 
-        // Sort by letter
         ksort($grouped);
 
         return $grouped;
     }
 
     /**
-     * Get available letters in directory
-     *
      * @return array<string>
      */
     public static function getAvailableLetters(): array
@@ -315,7 +252,7 @@ class MembersEndpoint
     }
 
     /**
-     * Get all members for directory (non-paginated)
+     * Whole directory, unpaginated
      *
      * @return array<array<string, mixed>>
      */
@@ -335,7 +272,6 @@ class MembersEndpoint
         $members = [];
 
         foreach ($users as $user) {
-            // Skip users who opted out
             $hide = get_user_meta($user->ID, self::META_HIDE_FROM_DIRECTORY, true);
             if ($hide) {
                 continue;

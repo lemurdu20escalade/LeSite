@@ -14,57 +14,39 @@ namespace Lemur\Fields;
 use Carbon_Fields\Container;
 use Carbon_Fields\Field;
 
-/**
- * Register custom fields for blog posts
- */
 class PostFields
 {
-    /**
-     * Field keys
-     */
     public const FIELD_GALLERY = 'post_gallery';
     public const FIELD_LOCATION = 'post_location';
     public const FIELD_PARTICIPANTS = 'post_participants';
 
-    /**
-     * Initialize post fields
-     */
     public static function init(): void
     {
         add_action('carbon_fields_register_fields', [self::class, 'registerFields']);
     }
 
-    /**
-     * Register post meta container and fields
-     */
     public static function registerFields(): void
     {
-        Container::make('post_meta', __('Galerie photos', 'lemur'))
+        Container::make('post_meta', __('Sortie et galerie', 'lemur'))
             ->where('post_type', '=', 'post')
             ->set_priority('high')
-            ->add_fields([
+            ->add_tab(__('Détails de la sortie', 'lemur'), [
+                Field::make('text', self::FIELD_LOCATION, __('Lieu', 'lemur'))
+                    ->set_attribute('placeholder', __('Ex. Fontainebleau', 'lemur'))
+                    ->set_width(50),
+
+                Field::make('text', self::FIELD_PARTICIPANTS, __('Participant·es', 'lemur'))
+                    ->set_attribute('placeholder', __('Ex. 12 personnes', 'lemur'))
+                    ->set_width(50),
+            ])
+            ->add_tab(__('Photos', 'lemur'), [
                 Field::make('media_gallery', self::FIELD_GALLERY, __('Photos de la sortie', 'lemur'))
                     ->set_type(['image'])
-                    ->set_help_text(__('Ajoutez les photos de la sortie ou de l\'événement', 'lemur')),
-            ]);
-
-        Container::make('post_meta', __('Informations sortie', 'lemur'))
-            ->where('post_type', '=', 'post')
-            ->set_priority('default')
-            ->add_fields([
-                Field::make('text', self::FIELD_LOCATION, __('Lieu', 'lemur'))
-                    ->set_attribute('placeholder', 'Fontainebleau, Bourgogne, Pen-Hir...')
-                    ->set_width(50),
-
-                Field::make('text', self::FIELD_PARTICIPANTS, __('Participants', 'lemur'))
-                    ->set_attribute('placeholder', '12 lémuriens')
-                    ->set_width(50),
+                    ->set_help_text(__('Ces photos forment la galerie dans l’article. Choisissez l’image de couverture dans « Image mise en avant ».', 'lemur')),
             ]);
     }
 
     /**
-     * Get post gallery images
-     *
      * @param int $post_id Post ID
      * @return array<int, int> Array of attachment IDs
      */
@@ -75,8 +57,6 @@ class PostFields
     }
 
     /**
-     * Get post meta data
-     *
      * @param int $post_id Post ID
      * @return array<string, mixed>
      */

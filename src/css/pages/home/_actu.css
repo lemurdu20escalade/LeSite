@@ -1,0 +1,135 @@
+/**
+ * Home: news cards
+ *
+ * The event card is shared with the events archive, styled in pages/_events.css.
+ * Only the stretched link and the "read more" line follow the card everywhere;
+ * the rest is scoped to the home section.
+ *
+ * @package Lemur
+ */
+
+.event-card {
+  position: relative;
+}
+
+.event-card__title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.event-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+  color: var(--color-primary-600);
+
+  svg {
+    flex-shrink: 0;
+    transition: transform var(--transition-base);
+  }
+
+  .event-card:hover & svg {
+    transform: translateX(4px);
+  }
+}
+
+.home-actu .events-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-6) var(--grid-gap);
+  margin-bottom: 0;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.home-actu .event-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  background-color: var(--color-bg-primary);
+  transition: border-color var(--transition-base);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--color-primary-800);
+  }
+}
+
+.home-actu .event-card__image {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.home-actu .event-card__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--spacing-4) var(--spacing-5) var(--spacing-5);
+}
+
+.home-actu .event-card__date {
+  display: block;
+  margin-bottom: var(--spacing-1);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.home-actu .event-card__time {
+  margin-left: 0;
+  color: inherit;
+
+  &::before {
+    content: '·';
+    margin-inline: var(--spacing-1);
+  }
+}
+
+.home-actu .event-card__title {
+  margin: 0 0 var(--spacing-3);
+  font-size: 1.2rem;
+  font-weight: var(--fontWeight-bold);
+  line-height: 1.2;
+
+  a {
+    color: var(--color-text-primary);
+  }
+}
+
+.home-actu .event-card__location {
+  color: var(--color-text-muted);
+}
+
+.home-actu .event-card__footer {
+  align-self: stretch;
+  border-top-color: var(--color-border-default);
+}
+
+.home-actu .event-card__more {
+  margin-top: auto;
+  padding-top: var(--spacing-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-actu .event-card:hover,
+  .home-actu .event-card:focus-within {
+    transform: none;
+  }
+}

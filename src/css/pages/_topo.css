@@ -1,0 +1,47 @@
+.topo-page__inner {
+  padding-block: clamp(var(--spacing-5), 4vw, var(--spacing-10));
+}
+
+.topo-page__header {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-5);
+}
+
+.topo-page__header .page-header__title {
+  margin: 0;
+}
+
+.topo-page__intro {
+  max-inline-size: 64ch;
+  margin: 0;
+}
+
+.topo-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
+.topo-page__actions [hidden] {
+  display: none;
+}
+
+.topo-page__back,
+.topo-page__source {
+  font-size: var(--fontSize-sm);
+}
+
+.topo-page__frame {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(32rem, 76svh, 59rem);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-primary);
+}
+
+.topo-page__panel {
+  margin-block-start: var(--spacing-4);
+}

@@ -1,44 +1,55 @@
-# Lemur Escalade
+# Le Mur Escalade, thème WordPress
 
-Thème WordPress pour l'association d'escalade FSGT Le Mur.
-
-## Installation
-
-```bash
-composer install
-npm install
-npm run dev
-```
+Thème du site de l'association d'escalade FSGT Le Mur.
 
 ## Stack
 
-- PHP 8.2+ (architecture modulaire PSR-4)
-- Vite + PostCSS
-- Alpine.js 3.x
-- Carbon Fields
+| Élément | Choix |
+|---------|-------|
+| PHP | 8.4+, modules PSR-4 (namespace `Lemur\`) |
+| Build | Vite + PostCSS |
+| JavaScript | Vanilla JS + Alpine.js 3 |
+| Champs | Carbon Fields (Composer) |
+| Éditeur | Gutenberg désactivé |
+
+## Installation
+
+Prérequis : PHP 8.4+, Node.js 22.12+, Composer 2, WordPress 6.
+
+```bash
+cd wp-content/themes/lemur
+composer install
+npm ci
+npm run build
+```
+
+| Commande | Rôle |
+|----------|------|
+| `npm run dev` | serveur Vite avec rechargement à chaud |
+| `npm run build` | tokens de design puis build de production dans `dist/` |
+| `npm run preview` | prévisualisation du build |
 
 ## Structure
 
 ```
-modules/          → Modules PHP (Core, CPT, Fields, Security, SEO...)
-includes/         → Helpers
-template-parts/   → Composants
-page-templates/   → Templates de pages
-src/              → CSS, JS, fonts
-```
-
-## Scripts
-
-```bash
-npm run dev       # Dev server avec HMR
-npm run build     # Build production
-npm run preview   # Preview du build
+lemur/
+├── modules/      Modules PHP : Core, Fields, CustomPostTypes, MemberArea (OAuth2 Galette),
+│                 Club (créneaux), SEO, Security, Admin…
+├── includes/     Helpers
+├── templates/    Gabarits : pages, singles, archives, auth, parts
+├── src/          Sources CSS, JS et tokens de design
+├── assets/       Fichiers statiques servis tels quels
+├── public/       Copié dans dist/ au build
+├── dist/         Build Vite (non versionné)
+├── functions.php Point d'entrée du thème
+└── style.css     Métadonnées WordPress
 ```
 
 ## Conventions
 
-- Namespace PHP : `Lemur\`
-- Préfixe fonctions : `lemur_`
-- CSS : BEM, mobile-first
-- Commits : conventionnels (feat, fix, docs...)
+- PHP : préfixe `lemur_` pour les fonctions, classes en PSR-4.
+- CSS : BEM, custom properties, mobile-first.
 
+## Licence
+
+Thème développé pour l'association Le Mur Escalade (FSGT).

@@ -1,6 +1,6 @@
 <?php
 /**
- * Skip Links for Accessibility
+ * Skip links.
  *
  * @package Lemur
  */
@@ -15,7 +15,7 @@
     </a>
     <?php if (is_active_sidebar('sidebar-1')) : ?>
     <a href="#sidebar" class="skip-link">
-        <?php esc_html_e('Aller à la sidebar', 'lemur'); ?>
+        <?php esc_html_e('Aller à la colonne latérale', 'lemur'); ?>
     </a>
     <?php endif; ?>
 </div>

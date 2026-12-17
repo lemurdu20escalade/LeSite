@@ -14,6 +14,11 @@
 /* ==========================================================================
    1. Design System - Tokens & Utilities
    ========================================================================== */
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/poppins/latin-800.css';
 @import 'design-system/_tokens.css';
 @import 'design-system/_colors.css';
 @import 'design-system/_typography.css';
@@ -33,12 +38,16 @@
    3. Components - Reusable UI Elements
    ========================================================================== */
 @import 'components/_buttons.css';
+@import 'components/_frames.css';
+@import 'components/_page-header.css';
 @import 'components/_inputs.css';
 @import 'components/_cards.css';
 @import 'components/_navigation.css';
 @import 'components/_footer.css';
+@import 'components/_footer-details.css';
+@import 'components/_footer-reveal.css';
 @import 'components/_transport.css';
-@import 'components/_lightbox.css';
+@import 'components/_photo-viewer.css';
 @import 'components/_gallery-grid.css';
 @import 'components/_posts-grid.css';
 @import 'components/_single-post.css';
@@ -62,6 +71,7 @@
 @import 'blocks/_locations.css';
 @import 'blocks/_equipment.css';
 @import 'blocks/_adhesion.css';
+@import 'blocks/_choupisson.css';
 
 /* ==========================================================================
    5. Pages - Page-Specific Styles
@@ -69,11 +79,13 @@
 @import 'pages/_home.css';
 @import 'pages/_single.css';
 @import 'pages/_events.css';
-@import 'pages/_planning.css';
+@import 'pages/_agenda.css';
+@import 'pages/_topo.css';
 @import 'pages/_faq.css';
-@import 'pages/_galerie.css';
-@import 'pages/_contact.css';
+@import 'pages/_editorial.css';
 @import 'pages/_collectifs.css';
+@import 'pages/_grimper.css';
+@import 'pages/_outing-guide.css';
 @import 'pages/_404.css';
 @import 'pages/_search.css';
 @import 'pages/_member-area.css';
@@ -108,9 +120,45 @@
   white-space: normal;
 }
 
-/* Main content area */
+/* Main content area. Every page ends with one section space above the footer,
+   whatever its last block is: the block hands its own bottom padding over to
+   the main area, which would otherwise stack on top of it. */
 .site-main {
-  min-height: calc(100vh - var(--header-height));
-  padding-top: var(--spacing-8);
-  padding-bottom: var(--spacing-16);
+  min-height: calc(100svh - var(--header-height));
+  padding-bottom: var(--section-space);
+}
+
+/* A page that ends on a full-width colour band is the exception: the band
+   keeps its padding and meets the footer directly, with no blank strip. The
+   list is every band of the theme, plus blocks given a background by the
+   editor; it is the same in both rules. */
+.site-main
+  > :last-child:not(
+    .cta-band,
+    .section-band,
+    .prefooter-fsgt,
+    .block-levels,
+    .block-stats,
+    .block-testimonials,
+    .block-pricing,
+    .block-events,
+    [class^='block-'][style*='background']
+  ) {
+  padding-bottom: 0;
+}
+
+.site-main:has(
+  > :is(
+    .cta-band,
+    .section-band,
+    .prefooter-fsgt,
+    .block-levels,
+    .block-stats,
+    .block-testimonials,
+    .block-pricing,
+    .block-events,
+    [class^='block-'][style*='background']
+  ):last-child
+) {
+  padding-bottom: 0;
 }

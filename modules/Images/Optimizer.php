@@ -1,8 +1,6 @@
 <?php
 /**
- * Image Optimizer Module
- *
- * Handles image optimization with lazy loading, custom sizes, and WebP support.
+ * Theme image sizes and lazy loading
  *
  * @package Lemur\Images
  */
@@ -11,21 +9,14 @@ declare(strict_types=1);
 
 namespace Lemur\Images;
 
-/**
- * Optimize images for performance
- */
 class Optimizer
 {
     /**
-     * Cached custom sizes (after filter applied)
-     *
      * @var array<string, array{width: int, height: int, crop: bool, label: string}>|null
      */
     private static ?array $cached_sizes = null;
 
     /**
-     * Custom image sizes for the theme
-     *
      * @var array<string, array{width: int, height: int, crop: bool, label: string}>
      */
     private const CUSTOM_SIZES = [
@@ -35,17 +26,21 @@ class Optimizer
             'crop' => true,
             'label' => 'Card (400x300)',
         ],
+        // Twice the card size: what a high-density screen needs for a card
+        // about 400px wide, without reaching for the gallery-sized image.
         'lemur-card-large' => [
-            'width' => 600,
-            'height' => 450,
+            'width' => 800,
+            'height' => 600,
             'crop' => true,
-            'label' => 'Card Large (600x450)',
+            'label' => 'Card Large (800x600)',
         ],
+        // Not cropped: the banners it fills go from a wide strip on desktop to
+        // nearly square on mobile, and the browser crops with object-fit.
         'lemur-hero' => [
             'width' => 1920,
-            'height' => 800,
-            'crop' => true,
-            'label' => 'Hero (1920x800)',
+            'height' => 1920,
+            'crop' => false,
+            'label' => 'Hero (1920 max)',
         ],
         'lemur-hero-mobile' => [
             'width' => 768,
@@ -73,29 +68,20 @@ class Optimizer
         ],
     ];
 
-    /**
-     * Initialize the image optimizer
-     */
     public static function init(): void
     {
-        // Register custom image sizes
-        add_action('after_setup_theme', [self::class, 'registerImageSizes']);
+        // Called from after_setup_theme: hooking it again from here would
+        // register nothing, the hook being already running.
+        self::registerImageSizes();
 
-        // Add size names to media library selector
         add_filter('image_size_names_choose', [self::class, 'addImageSizeNames']);
 
-        // Add lazy loading to images
         add_filter('wp_get_attachment_image_attributes', [self::class, 'addLazyLoading'], 10, 3);
         add_filter('the_content', [self::class, 'addLazyLoadingToContent']);
         add_filter('post_thumbnail_html', [self::class, 'addLazyLoadingToThumbnail'], 10, 5);
-
-        // Enable WebP output (WordPress 5.8+)
-        add_filter('image_editor_output_format', [self::class, 'enableWebpOutput']);
     }
 
     /**
-     * Get custom image sizes (filterable, cached)
-     *
      * @return array<string, array{width: int, height: int, crop: bool, label: string}>
      */
     public static function getCustomSizes(): array
@@ -107,12 +93,8 @@ class Optimizer
         return self::$cached_sizes;
     }
 
-    /**
-     * Register custom image sizes
-     */
     public static function registerImageSizes(): void
     {
-        // Register each custom size (filterable via lemur_image_sizes)
         foreach (self::getCustomSizes() as $name => $size) {
             add_image_size(
                 $name,
@@ -124,9 +106,7 @@ class Optimizer
     }
 
     /**
-     * Add custom size names to the media library size selector
-     *
-     * @param array<string, string> $sizes Existing size names
+     * @param array<string, string> $sizes
      * @return array<string, string>
      */
     public static function addImageSizeNames(array $sizes): array
@@ -139,21 +119,18 @@ class Optimizer
     }
 
     /**
-     * Add lazy loading attributes to attachment images
-     *
-     * @param array<string, string> $attr       Image attributes
-     * @param \WP_Post              $attachment Attachment post object
-     * @param string|int[]          $size       Image size
+     * @param array<string, string> $attr
+     * @param string|int[]          $size
      * @return array<string, string>
      */
     public static function addLazyLoading(array $attr, \WP_Post $attachment, $size): array
     {
-        // Don't override if already set
-        if (!isset($attr['loading'])) {
+        // WordPress marks the first large image of a page as its priority:
+        // that one must load at once.
+        if (!isset($attr['loading']) && ($attr['fetchpriority'] ?? '') !== 'high') {
             $attr['loading'] = 'lazy';
         }
 
-        // Add async decoding for better performance
         if (!isset($attr['decoding'])) {
             $attr['decoding'] = 'async';
         }
@@ -161,30 +138,21 @@ class Optimizer
         return $attr;
     }
 
-    /**
-     * Add lazy loading to images in post content
-     *
-     * @param string $content Post content
-     * @return string
-     */
     public static function addLazyLoadingToContent(string $content): string
     {
         if (empty($content)) {
             return $content;
         }
 
-        // Add loading="lazy" and decoding="async" to images that don't have them
         return preg_replace_callback(
             '/<img([^>]+)>/i',
             function (array $matches): string {
                 $img = $matches[0];
 
-                // Skip if loading attribute already exists
                 if (strpos($img, 'loading=') !== false) {
                     return $img;
                 }
 
-                // Add attributes
                 return str_replace('<img', '<img loading="lazy" decoding="async"', $img);
             },
             $content
@@ -192,14 +160,8 @@ class Optimizer
     }
 
     /**
-     * Add lazy loading to post thumbnails
-     *
-     * @param string       $html              Thumbnail HTML
-     * @param int          $post_id           Post ID
-     * @param int          $post_thumbnail_id Thumbnail attachment ID
-     * @param string|int[] $size              Image size
-     * @param string|array $attr              Image attributes
-     * @return string
+     * @param string|int[] $size
+     * @param string|array $attr
      */
     public static function addLazyLoadingToThumbnail(
         string $html,
@@ -212,56 +174,12 @@ class Optimizer
             return $html;
         }
 
-        // Add loading="lazy" if not present
-        if (strpos($html, 'loading=') === false) {
+        // An image marked as the page's priority must load at once.
+        if (strpos($html, 'loading=') === false && strpos($html, 'fetchpriority="high"') === false) {
             $html = str_replace('<img', '<img loading="lazy" decoding="async"', $html);
         }
 
         return $html;
     }
 
-    /**
-     * Enable WebP output for uploaded images
-     *
-     * Converts JPEG and PNG to WebP format when possible.
-     * Requires WordPress 5.8+ and GD/Imagick with WebP support.
-     *
-     * @param array<string, string> $formats Output format mapping
-     * @return array<string, string>
-     */
-    public static function enableWebpOutput(array $formats): array
-    {
-        // Only enable WebP if the server supports it
-        if (!wp_image_editor_supports(['mime_type' => 'image/webp'])) {
-            return $formats;
-        }
-
-        // Convert JPEG and PNG to WebP
-        $formats['image/jpeg'] = 'image/webp';
-        $formats['image/png'] = 'image/webp';
-
-        return $formats;
-    }
-
-    /**
-     * Get dimensions for a custom image size
-     *
-     * @param string $name Size name
-     * @return array{width: int, height: int, crop: bool, label: string}|null
-     */
-    public static function getImageSize(string $name): ?array
-    {
-        $sizes = self::getCustomSizes();
-        return $sizes[$name] ?? null;
-    }
-
-    /**
-     * Get all custom image sizes
-     *
-     * @return array<string, array{width: int, height: int, crop: bool, label: string}>
-     */
-    public static function getAllImageSizes(): array
-    {
-        return self::getCustomSizes();
-    }
 }

@@ -1,8 +1,7 @@
 /**
  * CSS Reset
  *
- * Modern CSS reset based on Josh Comeau's reset.
- * Provides a clean baseline for consistent styling.
+ * Based on Josh Comeau's CSS reset.
  *
  * @package Lemur
  */
@@ -27,8 +26,9 @@ html {
   text-size-adjust: none;
 }
 
-/* Set core root defaults */
-html:focus-within {
+/* Set core root defaults. Smooth scrolling applies to every anchor jump, not
+   only once something has focus: Safari does not focus a clicked link. */
+html {
   scroll-behavior: smooth;
 }
 
@@ -51,6 +51,11 @@ a:not([class]) {
   text-decoration-skip-ink: auto;
 }
 
+a.lemur-schedule-unlinked:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+
 /* Make images easier to work with */
 img,
 picture,
@@ -64,6 +69,17 @@ svg {
 
 /* Inherit fonts for inputs and buttons */
 input,
+/* No double-tap zoom delay on what is meant to be tapped. */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+}
+
 button,
 textarea,
 select {
@@ -79,7 +95,7 @@ button {
 
 /* Remove all animations and transitions for people that prefer not to see them */
 @media (prefers-reduced-motion: reduce) {
-  html:focus-within {
+  html {
     scroll-behavior: auto;
   }
 

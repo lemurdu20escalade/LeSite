@@ -1,0 +1,70 @@
+/**
+ * Home: club presentation and waiting-list terms
+ *
+ * @package Lemur
+ */
+
+.home-intro__grid {
+  display: grid;
+  gap: var(--spacing-8) var(--grid-gap);
+  align-items: start;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.home-intro__text {
+  @media (min-width: 1024px) {
+    grid-column: span 6;
+  }
+
+  font-size: var(--fontSize-lg);
+  line-height: var(--lineHeight-relaxed);
+  color: var(--color-text-primary);
+
+  p {
+    margin: 0 0 var(--spacing-4);
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.home-intro__waitlist {
+  @media (min-width: 1024px) {
+    grid-column-end: span 5;
+
+    /* Column 7 stays empty between the text and the frame; without the text
+       the frame keeps its place at the start of the row. */
+    .home-intro__text + & {
+      grid-column-start: 8;
+    }
+  }
+}
+
+.home-intro__waitlist-title {
+  margin: var(--spacing-2) 0 var(--spacing-3);
+  font-size: var(--fontSize-2xl);
+}
+
+.home-intro__waitlist-text {
+  color: var(--color-text-body);
+
+  p {
+    margin: 0 0 var(--spacing-3);
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.home-intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3) var(--spacing-6);
+  margin-top: var(--spacing-6);
+}

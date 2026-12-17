@@ -7,9 +7,6 @@
  * @package Lemur
  */
 
-/**
- * Task Modal Manager
- */
 class TaskModal {
     constructor() {
         this.modal = document.getElementById('taskModal');
@@ -47,7 +44,6 @@ class TaskModal {
             this.backdrop.addEventListener('click', () => this.close());
         }
 
-        // Close on Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && !this.modal.hidden) {
                 this.close();
@@ -55,33 +51,24 @@ class TaskModal {
         });
     }
 
-    /**
-     * Open modal with task data
-     * @param {HTMLElement} card - The kanban card element
-     */
     open(card) {
         const data = card.dataset;
         this.currentTaskId = data.taskId;
 
-        // Title
         this.title.textContent = data.title || '';
 
-        // Priority
         this.priority.dataset.priority = data.priority || 'medium';
         this.priority.textContent = data.priorityLabel || '';
 
-        // Status
         this.status.textContent = data.statusLabel || '';
         this.status.dataset.status = data.status || '';
 
-        // Recurring
         if (data.isRecurring === 'true') {
             this.recurring.hidden = false;
         } else {
             this.recurring.hidden = true;
         }
 
-        // Due date
         if (data.dueDate) {
             this.dueDate.hidden = false;
             let dueDateHtml = data.dueDateFormatted || data.dueDate;
@@ -96,7 +83,6 @@ class TaskModal {
             this.dueDate.hidden = true;
         }
 
-        // Assigned users
         const assignedUsers = JSON.parse(data.assigned || '[]');
         if (assignedUsers.length > 0) {
             this.assigned.hidden = false;
@@ -108,7 +94,6 @@ class TaskModal {
             this.assigned.hidden = true;
         }
 
-        // Description
         if (data.description) {
             this.description.hidden = false;
             this.descriptionText.textContent = data.description;
@@ -116,7 +101,6 @@ class TaskModal {
             this.description.hidden = true;
         }
 
-        // Checklist
         this.currentChecklist = JSON.parse(data.checklist || '[]');
         if (this.currentChecklist.length > 0) {
             this.checklist.hidden = false;
@@ -125,22 +109,16 @@ class TaskModal {
             this.checklist.hidden = true;
         }
 
-        // Edit button
         if (this.editBtn) {
             this.editBtn.href = `${window.lemurKanban?.editUrl || '/wp-admin/post.php?post='}${this.currentTaskId}&action=edit`;
         }
 
-        // Show modal
         this.modal.hidden = false;
         document.body.style.overflow = 'hidden';
 
-        // Focus trap
         this.closeBtn?.focus();
     }
 
-    /**
-     * Render checklist items
-     */
     renderChecklist() {
         const done = this.currentChecklist.filter(i => i.done).length;
         const total = this.currentChecklist.length;
@@ -161,7 +139,6 @@ class TaskModal {
             </li>
         `).join('');
 
-        // Bind checkbox events if can edit
         if (canEdit) {
             this.checklistItems.querySelectorAll('.task-modal__checklist-checkbox').forEach(checkbox => {
                 checkbox.addEventListener('change', (e) => this.toggleChecklistItem(e));
@@ -169,18 +146,12 @@ class TaskModal {
         }
     }
 
-    /**
-     * Toggle checklist item
-     * @param {Event} e - Change event
-     */
     async toggleChecklistItem(e) {
         const index = parseInt(e.target.dataset.index, 10);
         const isChecked = e.target.checked;
 
-        // Update local state
         this.currentChecklist[index].done = isChecked;
 
-        // Update UI immediately
         const listItem = e.target.closest('.task-modal__checklist-item');
         if (isChecked) {
             listItem.classList.add('task-modal__checklist-item--done');
@@ -188,17 +159,14 @@ class TaskModal {
             listItem.classList.remove('task-modal__checklist-item--done');
         }
 
-        // Update progress
         const done = this.currentChecklist.filter(i => i.done).length;
         const total = this.currentChecklist.length;
         this.checklistProgress.textContent = `${done}/${total}`;
 
-        // Update the card's data attribute
         const card = document.querySelector(`.kanban__card[data-task-id="${this.currentTaskId}"]`);
         if (card) {
             card.dataset.checklist = JSON.stringify(this.currentChecklist);
 
-            // Update card's checklist badge
             const badge = card.querySelector('.kanban__card-checklist');
             const badgeCount = card.querySelector('.kanban__card-checklist-count');
             if (badge) {
@@ -209,7 +177,6 @@ class TaskModal {
             }
         }
 
-        // Save to server
         try {
             const response = await fetch(`${window.lemurKanban?.restUrl || '/wp-json/lemur/v1/'}tasks/${this.currentTaskId}/checklist`, {
                 method: 'PATCH',
@@ -229,27 +196,18 @@ class TaskModal {
             }
         } catch (error) {
             console.error('[Lemur Kanban] Checklist update failed:', error);
-            // Revert on error
             this.currentChecklist[index].done = !isChecked;
             e.target.checked = !isChecked;
             listItem.classList.toggle('task-modal__checklist-item--done');
         }
     }
 
-    /**
-     * Close modal
-     */
     close() {
         this.modal.hidden = true;
         document.body.style.overflow = '';
         this.currentTaskId = null;
     }
 
-    /**
-     * Escape HTML to prevent XSS
-     * @param {string} text
-     * @returns {string}
-     */
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
@@ -258,9 +216,6 @@ class TaskModal {
 }
 
 export class KanbanBoard {
-    /**
-     * @param {HTMLElement} container - The kanban board container
-     */
     constructor(container) {
         this.container = container;
         this.canEdit = container.dataset.canEdit === 'true';
@@ -277,9 +232,6 @@ export class KanbanBoard {
         this.init();
     }
 
-    /**
-     * Initialize drag and drop
-     */
     init() {
         this.bindCardEvents();
 
@@ -292,25 +244,18 @@ export class KanbanBoard {
         }
     }
 
-    /**
-     * Bind events to cards
-     */
     bindCardEvents() {
         this.cards.forEach(card => {
-            // Click to open modal (only if not dragging and not clicking edit button)
             card.addEventListener('click', (e) => {
-                // Don't open modal if clicking edit button
                 if (e.target.closest('.kanban__card-edit')) {
                     return;
                 }
-                // Don't open modal if we were dragging
                 if (this.isDragging) {
                     return;
                 }
                 taskModal?.open(card);
             });
 
-            // Drag events only if editable
             if (this.canEdit && card.getAttribute('draggable') === 'true') {
                 card.addEventListener('dragstart', this.handleDragStart.bind(this));
                 card.addEventListener('dragend', this.handleDragEnd.bind(this));
@@ -318,9 +263,6 @@ export class KanbanBoard {
         });
     }
 
-    /**
-     * Bind events to columns
-     */
     bindColumnEvents() {
         this.columns.forEach(column => {
             column.addEventListener('dragover', this.handleDragOver.bind(this));
@@ -330,10 +272,6 @@ export class KanbanBoard {
         });
     }
 
-    /**
-     * Handle drag start
-     * @param {DragEvent} e
-     */
     handleDragStart(e) {
         this.isDragging = true;
         this.draggedCard = e.target.closest('.kanban__card');
@@ -341,25 +279,19 @@ export class KanbanBoard {
 
         this.draggedCard.classList.add('kanban__card--dragging');
 
-        // Store task ID in dataTransfer
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', this.draggedCard.dataset.taskId);
 
-        // Delay to allow CSS transition
+        // Deferred so the browser captures the drag image before the card fades.
         setTimeout(() => {
             this.draggedCard.style.opacity = '0.5';
         }, 0);
     }
 
-    /**
-     * Handle drag end
-     * @param {DragEvent} e
-     */
     handleDragEnd(e) {
         this.draggedCard.classList.remove('kanban__card--dragging');
         this.draggedCard.style.opacity = '';
 
-        // Remove all drag-over states
         this.columns.forEach(col => {
             col.classList.remove('kanban__items--drag-over');
         });
@@ -367,21 +299,16 @@ export class KanbanBoard {
         this.draggedCard = null;
         this.sourceColumn = null;
 
-        // Reset dragging flag after a short delay (to prevent click from triggering)
+        // Delayed so the click fired right after dragend still sees isDragging.
         setTimeout(() => {
             this.isDragging = false;
         }, 100);
     }
 
-    /**
-     * Handle drag over
-     * @param {DragEvent} e
-     */
     handleDragOver(e) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
 
-        // Get the element after which the card should be inserted
         const afterElement = this.getClosestCard(e.currentTarget, e.clientY);
         const card = this.draggedCard;
 
@@ -391,34 +318,21 @@ export class KanbanBoard {
             e.currentTarget.insertBefore(card, afterElement);
         }
 
-        // Update empty states immediately during drag
         this.updateColumnCounts();
     }
 
-    /**
-     * Handle drag enter
-     * @param {DragEvent} e
-     */
     handleDragEnter(e) {
         e.preventDefault();
         e.currentTarget.classList.add('kanban__items--drag-over');
     }
 
-    /**
-     * Handle drag leave
-     * @param {DragEvent} e
-     */
     handleDragLeave(e) {
-        // Only remove class if leaving the column entirely
+        // dragleave also fires when the pointer moves onto a child of the column.
         if (!e.currentTarget.contains(e.relatedTarget)) {
             e.currentTarget.classList.remove('kanban__items--drag-over');
         }
     }
 
-    /**
-     * Handle drop
-     * @param {DragEvent} e
-     */
     async handleDrop(e) {
         e.preventDefault();
         e.currentTarget.classList.remove('kanban__items--drag-over');
@@ -427,17 +341,15 @@ export class KanbanBoard {
         const newStatus = e.currentTarget.dataset.status;
         const oldStatus = this.sourceColumn?.dataset.status;
 
-        // If status changed, update via API
         if (newStatus !== oldStatus) {
             await this.updateTaskStatus(taskId, newStatus);
         }
 
-        // Update column counts
         this.updateColumnCounts();
     }
 
     /**
-     * Get closest card element for insertion
+     * Card the dragged one goes before, or null to append it at the end.
      * @param {HTMLElement} column
      * @param {number} y - Mouse Y position
      * @returns {HTMLElement|null}
@@ -456,11 +368,6 @@ export class KanbanBoard {
         }, { offset: Number.NEGATIVE_INFINITY }).element || null;
     }
 
-    /**
-     * Update task status via REST API
-     * @param {string} taskId
-     * @param {string} newStatus
-     */
     async updateTaskStatus(taskId, newStatus) {
         try {
             const response = await fetch(`${this.restUrl}tasks/${taskId}`, {
@@ -484,19 +391,14 @@ export class KanbanBoard {
         } catch (error) {
             console.error('[Lemur Kanban] Update failed:', error);
 
-            // Revert visual change
             if (this.sourceColumn && this.draggedCard) {
                 this.sourceColumn.appendChild(this.draggedCard);
             }
 
-            // Show error to user
             this.showError('La mise à jour a échoué. Veuillez réessayer.');
         }
     }
 
-    /**
-     * Update column counts and empty states after drag
-     */
     updateColumnCounts() {
         this.columns.forEach(column => {
             const cards = column.querySelectorAll('.kanban__card');
@@ -504,24 +406,17 @@ export class KanbanBoard {
             const countEl = column.closest('.kanban__column')?.querySelector('.kanban__column-count');
             const emptyEl = column.querySelector('.kanban__empty');
 
-            // Update count badge
             if (countEl) {
                 countEl.textContent = count;
             }
 
-            // Show/hide empty placeholder
             if (emptyEl) {
                 emptyEl.style.display = count === 0 ? '' : 'none';
             }
         });
     }
 
-    /**
-     * Show error message
-     * @param {string} message
-     */
     showError(message) {
-        // Create toast notification
         const toast = document.createElement('div');
         toast.className = 'kanban__toast kanban__toast--error';
         toast.textContent = message;
@@ -529,19 +424,14 @@ export class KanbanBoard {
 
         this.container.appendChild(toast);
 
-        // Auto-remove after 5 seconds
         setTimeout(() => {
             toast.remove();
         }, 5000);
     }
 }
 
-// Global task modal instance
 let taskModal = null;
 
-/**
- * Initialize Kanban boards on page load
- */
 export function initKanban() {
     const boards = document.querySelectorAll('.member-kanban:not([data-kanban-initialized])');
 
@@ -549,7 +439,6 @@ export function initKanban() {
         return;
     }
 
-    // Initialize modal (once)
     if (!taskModal) {
         taskModal = new TaskModal();
     }

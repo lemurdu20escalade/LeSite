@@ -1,8 +1,6 @@
 <?php
 /**
- * Search Results Template
- *
- * Modern search results with filters and animations.
+ * Search results template.
  *
  * @package Lemur
  */
@@ -15,18 +13,17 @@ $search_query = get_search_query();
 $results_count = $wp_query->found_posts;
 ?>
 
-<main id="main" class="site-main">
+<main id="main-content" class="site-main">
     <section class="search-page">
         <div class="container">
             <?php get_template_part('templates/parts/breadcrumb'); ?>
 
-            <!-- Search header -->
             <header class="search-page__header">
                 <div class="search-page__title-wrapper">
                     <h1 class="search-page__title">
                         <?php if ($search_query) : ?>
-                            <?php esc_html_e('Résultats pour', 'lemur'); ?>
-                            <span class="search-page__query"><?php echo esc_html($search_query); ?></span>
+                            <?php echo esc_html($results_count > 0 ? __('Résultats pour', 'lemur') : __('Aucun résultat pour', 'lemur')); ?>
+                            <span class="search-page__query">«&nbsp;<?php echo esc_html($search_query); ?>&nbsp;»</span>
                         <?php else : ?>
                             <?php esc_html_e('Recherche', 'lemur'); ?>
                         <?php endif; ?>
@@ -39,22 +36,23 @@ $results_count = $wp_query->found_posts;
                     <?php endif; ?>
                 </div>
 
-                <!-- Search form -->
                 <form role="search" method="get" class="search-page__form" action="<?php echo esc_url(home_url('/')); ?>">
                     <div class="search-page__input-group">
                         <svg class="search-page__input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
+                        <label for="search-page-input" class="sr-only"><?php esc_html_e('Rechercher sur le site', 'lemur'); ?></label>
                         <input type="search"
+                               id="search-page-input"
                                class="search-page__input"
-                               placeholder="<?php esc_attr_e('Rechercher...', 'lemur'); ?>"
+                               placeholder="<?php esc_attr_e('Rechercher sur le site…', 'lemur'); ?>"
                                value="<?php echo esc_attr($search_query); ?>"
                                name="s"
                                autocomplete="off">
                         <?php if ($search_query) : ?>
-                            <button type="button" class="search-page__clear" onclick="this.previousElementSibling.value='';this.previousElementSibling.focus();" aria-label="<?php esc_attr_e('Effacer', 'lemur'); ?>">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <button type="button" class="search-page__clear" onclick="this.previousElementSibling.value='';this.previousElementSibling.focus();" aria-label="<?php esc_attr_e('Effacer la recherche', 'lemur'); ?>">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                     <line x1="6" y1="6" x2="18" y2="18"></line>
                                 </svg>
@@ -68,7 +66,6 @@ $results_count = $wp_query->found_posts;
             </header>
 
             <?php if (have_posts()) : ?>
-                <!-- Results grid -->
                 <div class="search-page__results">
                     <?php
                     $index = 0;
@@ -109,7 +106,7 @@ $results_count = $wp_query->found_posts;
                                         <span class="search-card__type"><?php echo esc_html($type_label); ?></span>
                                     <?php endif; ?>
                                     <time class="search-card__date" datetime="<?php echo esc_attr(get_the_date('c')); ?>">
-                                        <?php echo esc_html(get_the_date('j M Y')); ?>
+                                        <?php echo esc_html(get_the_date('j F Y')); ?>
                                     </time>
                                 </div>
 
@@ -144,7 +141,7 @@ $results_count = $wp_query->found_posts;
                                 </p>
 
                                 <a href="<?php the_permalink(); ?>" class="search-card__link">
-                                    <?php esc_html_e('Voir plus', 'lemur'); ?>
+                                    <?php esc_html_e('Lire la suite', 'lemur'); ?>
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <line x1="5" y1="12" x2="19" y2="12"></line>
                                         <polyline points="12 5 19 12 12 19"></polyline>
@@ -155,7 +152,6 @@ $results_count = $wp_query->found_posts;
                     <?php endwhile; ?>
                 </div>
 
-                <!-- Pagination -->
                 <?php
                 $pagination = paginate_links([
                     'type' => 'array',
@@ -175,7 +171,6 @@ $results_count = $wp_query->found_posts;
                 <?php endif; ?>
 
             <?php else : ?>
-                <!-- Empty state -->
                 <div class="search-page__empty">
                     <div class="search-page__empty-icon" aria-hidden="true">
                         <svg viewBox="0 0 100 100">
@@ -185,42 +180,15 @@ $results_count = $wp_query->found_posts;
                         </svg>
                     </div>
 
-                    <h2 class="search-page__empty-title">
-                        <?php esc_html_e('Aucun résultat trouvé', 'lemur'); ?>
-                    </h2>
                     <p class="search-page__empty-text">
                         <?php
                         printf(
                             /* translators: %s: search query */
-                            esc_html__('Nous n\'avons rien trouvé pour « %s ». Essayez avec d\'autres termes.', 'lemur'),
+                            esc_html__('Rien trouvé pour « %s ». Vérifiez l\'orthographe ou essayez un mot plus général.', 'lemur'),
                             '<strong>' . esc_html($search_query) . '</strong>'
                         );
                         ?>
                     </p>
-
-                    <div class="search-page__empty-tips">
-                        <h3><?php esc_html_e('Suggestions', 'lemur'); ?></h3>
-                        <ul>
-                            <li>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <?php esc_html_e('Vérifiez l\'orthographe', 'lemur'); ?>
-                            </li>
-                            <li>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <?php esc_html_e('Utilisez des termes plus généraux', 'lemur'); ?>
-                            </li>
-                            <li>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <?php esc_html_e('Essayez avec moins de mots-clés', 'lemur'); ?>
-                            </li>
-                        </ul>
-                    </div>
 
                     <div class="search-page__empty-actions">
                         <a href="<?php echo esc_url(home_url('/')); ?>" class="btn btn--primary">

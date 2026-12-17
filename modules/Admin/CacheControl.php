@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Admin Cache Control
- *
  * Allows admins to invalidate client-side cache for all users.
  * Provides admin bar quick action and tools page.
  *
@@ -13,29 +11,14 @@ declare(strict_types=1);
 
 namespace Lemur\Admin;
 
-/**
- * Cache control management for admins
- */
 class CacheControl
 {
-    /**
-     * Option key for cache version
-     */
     public const OPTION_KEY = 'lemur_cache_version';
 
-    /**
-     * Menu slug
-     */
     public const MENU_SLUG = 'lemur-cache-control';
 
-    /**
-     * Nonce action
-     */
     private const NONCE_ACTION = 'lemur_clear_cache';
 
-    /**
-     * Initialize the module
-     */
     public static function init(): void
     {
         add_action('admin_menu', [self::class, 'addAdminMenu'], 10);
@@ -44,15 +27,8 @@ class CacheControl
         add_action('admin_notices', [self::class, 'showClearNotice'], 10);
         add_action('admin_head', [self::class, 'addAdminBarStyles'], 10);
         add_action('wp_head', [self::class, 'addAdminBarStyles'], 10);
-        add_action('wp_head', [self::class, 'outputCacheVersion'], 5);
-
-        // REST API endpoint for cache version check
-        add_action('rest_api_init', [self::class, 'registerRestRoute'], 10);
     }
 
-    /**
-     * Add admin menu item under Tools
-     */
     public static function addAdminMenu(): void
     {
         add_submenu_page(
@@ -65,18 +41,12 @@ class CacheControl
         );
     }
 
-    /**
-     * Add admin bar quick cache control
-     *
-     * @param \WP_Admin_Bar $wp_admin_bar Admin bar instance
-     */
     public static function addAdminBarMenu(\WP_Admin_Bar $wp_admin_bar): void
     {
         if (!current_user_can('manage_options')) {
             return;
         }
 
-        // Parent menu
         $wp_admin_bar->add_node([
             'id'    => 'lemur-cache',
             'title' => '<span class="ab-icon dashicons dashicons-update"></span>' .
@@ -87,7 +57,6 @@ class CacheControl
             ],
         ]);
 
-        // Quick clear action
         $clear_url = wp_nonce_url(
             admin_url('admin-post.php?action=lemur_quick_clear_cache'),
             self::NONCE_ACTION
@@ -103,7 +72,6 @@ class CacheControl
             ],
         ]);
 
-        // Settings link
         $wp_admin_bar->add_node([
             'id'     => 'lemur-cache-settings',
             'parent' => 'lemur-cache',
@@ -112,9 +80,6 @@ class CacheControl
         ]);
     }
 
-    /**
-     * Handle quick cache clear from admin bar
-     */
     public static function handleQuickClear(): void
     {
         if (!current_user_can('manage_options')) {
@@ -140,9 +105,6 @@ class CacheControl
         exit;
     }
 
-    /**
-     * Show admin notice after cache clear
-     */
     public static function showClearNotice(): void
     {
         if (!isset($_GET['lemur_cache_cleared'])) {
@@ -155,9 +117,6 @@ class CacheControl
         );
     }
 
-    /**
-     * Admin bar styles for cache icon
-     */
     public static function addAdminBarStyles(): void
     {
         if (!current_user_can('manage_options')) {
@@ -177,12 +136,8 @@ class CacheControl
         <?php
     }
 
-    /**
-     * Render admin page
-     */
     public static function renderAdminPage(): void
     {
-        // Handle form submission
         if (isset($_POST['lemur_clear_cache']) && check_admin_referer(self::NONCE_ACTION . '_form')) {
             self::invalidateCache();
             echo '<div class="notice notice-success"><p>' .
@@ -222,78 +177,19 @@ class CacheControl
                     </p>
                 <?php endif; ?>
 
-                <hr style="margin: 20px 0;" />
-
-                <h3><?php esc_html_e('Utilisation JavaScript', 'lemur'); ?></h3>
-                <p><?php esc_html_e('Le numéro de version est disponible dans :', 'lemur'); ?></p>
-                <pre style="background: #f5f5f5; padding: 10px; overflow-x: auto;"><code>window.lemurCacheVersion</code></pre>
-                <p><?php esc_html_e('API REST pour vérifier la version :', 'lemur'); ?></p>
-                <pre style="background: #f5f5f5; padding: 10px; overflow-x: auto;"><code>GET /wp-json/lemur/v1/cache-version</code></pre>
             </div>
         </div>
         <?php
     }
 
     /**
-     * Output cache version to frontend
-     */
-    public static function outputCacheVersion(): void
-    {
-        $version = self::getCacheVersion();
-        printf(
-            '<script>window.lemurCacheVersion = %d;</script>' . "\n",
-            (int) $version
-        );
-    }
-
-    /**
-     * Register REST API route
-     */
-    public static function registerRestRoute(): void
-    {
-        register_rest_route('lemur/v1', '/cache-version', [
-            'methods'             => 'GET',
-            'callback'            => [self::class, 'restGetCacheVersion'],
-            'permission_callback' => '__return_true',
-        ]);
-    }
-
-    /**
-     * REST API callback for cache version
-     *
-     * @return \WP_REST_Response
-     */
-    public static function restGetCacheVersion(): \WP_REST_Response
-    {
-        $version = self::getCacheVersion();
-
-        $response = rest_ensure_response([
-            'version' => (int) $version,
-        ]);
-
-        // Prevent caching of this endpoint
-        $response->header('Cache-Control', 'no-cache, no-store, must-revalidate');
-        $response->header('Pragma', 'no-cache');
-        $response->header('Expires', '0');
-
-        return $response;
-    }
-
-    /**
-     * Get current cache version
-     *
-     * @return int Cache version timestamp
+     * @return int Unix time of the last invalidation, 0 if there was none
      */
     public static function getCacheVersion(): int
     {
         return (int) get_option(self::OPTION_KEY, 0);
     }
 
-    /**
-     * Invalidate cache by updating version
-     *
-     * @return int New cache version
-     */
     public static function invalidateCache(): int
     {
         $new_version = time();

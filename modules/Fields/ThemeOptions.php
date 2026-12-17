@@ -1,9 +1,9 @@
 <?php
 /**
- * Theme Options - Carbon Fields container
+ * Theme Options - Carbon Fields containers
  *
- * Provides admin interface for theme configuration including identity,
- * contact information, opening hours, external links, and social media.
+ * Declares the option keys and the admin menu: the club page and its
+ * sub-pages. The fields of each tab live in `Options/`.
  *
  * @package Lemur\Fields
  */
@@ -12,40 +12,65 @@ declare(strict_types=1);
 
 namespace Lemur\Fields;
 
+use Carbon_Fields\Carbon_Fields;
 use Carbon_Fields\Container;
-use Carbon_Fields\Field;
+use Lemur\Fields\Options\AutoPages;
+use Lemur\Fields\Options\ContactTab;
+use Lemur\Fields\Options\FederationTab;
+use Lemur\Fields\Options\HomePage;
+use Lemur\Fields\Options\IdentityTab;
+use Lemur\Fields\Options\LinksTab;
+use Lemur\Fields\Options\MembershipTab;
+use Lemur\Fields\Options\PlacesTab;
+use Lemur\Fields\Options\ScheduleTab;
+use Lemur\Fields\Options\SeoPage;
+use Lemur\MemberArea\Auth\MemberSettings;
 
-/**
- * Register theme options using Carbon Fields
- */
 class ThemeOptions
 {
+    public const PAGE_FILE = 'lemur-options';
+    public const HOME_PAGE_FILE = 'lemur-home';
+    public const AUTO_PAGES_FILE = 'lemur-auto-pages';
+    public const SEO_PAGE_FILE = 'lemur-seo';
+    public const SCHEDULE_PAGE_FILE = 'lemur-schedule';
+    public const VENUES_PAGE_FILE = 'lemur-venues';
+
+    private const PAGES_MENU = 'edit.php?post_type=page';
+    private const SETTINGS_MENU = 'options-general.php';
+
+    public const SUB_PAGES = [
+        self::HOME_PAGE_FILE,
+        self::AUTO_PAGES_FILE,
+        self::SEO_PAGE_FILE,
+        self::SCHEDULE_PAGE_FILE,
+        self::VENUES_PAGE_FILE,
+        MemberSettings::PAGE,
+    ];
+
+    private const MENU_POSITION = 61;
+
     // Identity fields
     public const FIELD_LOGO = 'lemur_logo';
     public const FIELD_LOGO_FOOTER = 'lemur_logo_footer';
-    public const FIELD_FAVICON = 'lemur_favicon';
+    public const FIELD_WORDMARK = 'lemur_wordmark';
 
     // Contact fields
     public const FIELD_PHONE = 'lemur_phone';
     public const FIELD_EMAIL = 'lemur_email';
-    public const FIELD_ADDRESS = 'lemur_address';
-    public const FIELD_MAPS_URL = 'lemur_maps_url';
-    public const FIELD_MAP_EMBED = 'lemur_map_embed';
-    public const FIELD_MAP_IMAGE = 'lemur_map_image';
-    public const FIELD_CONTACT_ADDITIONAL = 'lemur_contact_additional';
     public const FIELD_TRANSPORT_LINES = 'lemur_transport_lines';
 
-    // Hours fields
-    public const FIELD_OPENING_HOURS = 'lemur_opening_hours';
-    public const FIELD_HOURS_NOTE = 'lemur_hours_note';
-    public const FIELD_SCHEDULE = 'lemur_schedule';
-    public const FIELD_PLANNING_SHEET_URL = 'lemur_planning_sheet_url';
+    // Places and slots fields
+    public const FIELD_PLACES = 'lemur_places';
+    public const FIELD_SCHEDULE_PUBLIC_URL = 'lemur_schedule_public_url';
+    public const FIELD_SCHEDULE_LINK_PUBLIC = 'lemur_schedule_link_public';
+    public const FIELD_SCHEDULE_LINK_MEMBER = 'lemur_schedule_link_member';
+    public const FIELD_SCHEDULE_LINK_MAGIC = 'lemur_schedule_link_magic';
 
-    // External links fields
+    // Membership button and external links fields
     public const FIELD_ADHESION_LINK = 'lemur_adhesion_link';
     public const FIELD_ADHESION_TEXT = 'lemur_adhesion_text';
-    public const FIELD_GALETTE_URL = 'lemur_galette_url';
-    public const FIELD_EXTERNAL_LINKS = 'lemur_external_links';
+    public const FIELD_ADHESION_TEXT_SHORT = 'lemur_adhesion_text_short';
+    public const FIELD_MEMBER_BUTTON_HIDDEN = 'lemur_member_button_hidden';
 
     // Social fields
     public const FIELD_FACEBOOK = 'lemur_facebook';
@@ -60,138 +85,87 @@ class ThemeOptions
     // Schema.org / Club info fields
     public const FIELD_CLUB_NAME = 'lemur_club_name';
     public const FIELD_CLUB_DESCRIPTION = 'lemur_club_description';
-    public const FIELD_CITY = 'lemur_city';
-    public const FIELD_POSTAL_CODE = 'lemur_postal_code';
     public const FIELD_LATITUDE = 'lemur_latitude';
     public const FIELD_LONGITUDE = 'lemur_longitude';
-    public const FIELD_SCHEMA_HOURS = 'lemur_schema_hours';
 
     // Homepage fields
     public const FIELD_HOME_HERO_IMAGE = 'home_hero_image';
+    public const FIELD_HOME_HERO_GALLERY = 'home_hero_gallery';
     public const FIELD_HOME_HERO_SLOGAN = 'home_hero_slogan';
     public const FIELD_HOME_HERO_SUBTITLE = 'home_hero_subtitle';
-    public const FIELD_HOME_HERO_TEXT_COLOR = 'home_hero_text_color';
+    public const FIELD_HOME_HERO_LOCATION = 'home_hero_location';
+    public const FIELD_HOME_HERO_COLLECTIVES_ONE = 'home_hero_collectives_one';
+    public const FIELD_HOME_HERO_COLLECTIVES_MANY = 'home_hero_collectives_many';
+    public const FIELD_HOME_INTRO_TEXT = 'home_intro_text';
+    public const FIELD_HOME_WAITLIST_EYEBROW = 'home_waitlist_eyebrow';
+    public const FIELD_HOME_WAITLIST_TITLE = 'home_waitlist_title';
+    public const FIELD_HOME_WAITLIST_TEXT = 'home_waitlist_text';
+    public const FIELD_HOME_WAITLIST_CLUBS_URL = 'home_waitlist_clubs_url';
     public const FIELD_HOME_VALUES_TITLE = 'home_values_title';
     public const FIELD_HOME_VALUES_INTRO = 'home_values_intro';
     public const FIELD_HOME_VALUES_LIST = 'home_values_list';
     public const FIELD_HOME_GRIMPER_TITLE = 'home_grimper_title';
     public const FIELD_HOME_GRIMPER_INTRO = 'home_grimper_intro';
-    public const FIELD_HOME_GRIMPER_MAIN_GYM = 'home_grimper_main_gym';
+    public const FIELD_HOME_GRIMPER_UPCOMING_TITLE = 'home_grimper_upcoming_title';
+    public const FIELD_HOME_GRIMPER_REGULAR_TITLE = 'home_grimper_regular_title';
+    public const FIELD_HOME_GRIMPER_OPENING_NOTE = 'home_grimper_opening_note';
+    public const FIELD_HOME_GRIMPER_SCHEDULE_LABEL = 'home_grimper_schedule_label';
+    public const FIELD_HOME_GRIMPER_OTHER_TITLE = 'home_grimper_other_title';
     public const FIELD_HOME_GRIMPER_OTHER_GYMS = 'home_grimper_other_gyms';
+    public const FIELD_HOME_GRIMPER_GALLERY_TITLE = 'home_grimper_gallery_title';
+    public const FIELD_HOME_GRIMPER_GALLERY = 'home_grimper_gallery';
+    public const FIELD_HOME_ACTU_TITLE = 'home_actu_title';
     public const FIELD_HOME_ACTIVITIES_TITLE = 'home_activities_title';
     public const FIELD_HOME_ACTIVITIES_INTRO = 'home_activities_intro';
     public const FIELD_HOME_ACTIVITIES_LIST = 'home_activities_list';
+    public const FIELD_HOME_CHOUPISSON_IMAGE = 'home_choupisson_image';
+    public const FIELD_HOME_CHOUPISSON_EMAIL = 'home_choupisson_email';
+    public const FIELD_HOME_WORKSHOP_NAME = 'home_workshop_name';
+    public const FIELD_HOME_WORKSHOP_TITLE = 'home_workshop_title';
+    public const FIELD_HOME_WORKSHOP_TEXT = 'home_workshop_text';
+    public const FIELD_HOME_WORKSHOP_POINTS = 'home_workshop_points';
+    public const FIELD_HOME_WORKSHOP_CONTACT_LEAD = 'home_workshop_contact_lead';
     public const FIELD_HOME_CTA_TITLE = 'home_cta_title';
     public const FIELD_HOME_CTA_DESCRIPTION = 'home_cta_description';
 
-    // FSGT fields
+    // Texts of the screens WordPress builds without a page to edit
+    public const FIELD_EVENTS_ARCHIVE_EYEBROW = 'events_archive_eyebrow';
+    public const FIELD_EVENTS_ARCHIVE_TITLE = 'events_archive_title';
+    public const FIELD_EVENTS_ARCHIVE_LEAD = 'events_archive_lead';
+    public const FIELD_POSTS_ARCHIVE_EYEBROW = 'posts_archive_eyebrow';
+    public const FIELD_POSTS_ARCHIVE_TITLE = 'posts_archive_title';
+    public const FIELD_NOT_FOUND_TITLE = 'not_found_title';
+    public const FIELD_NOT_FOUND_TEXT = 'not_found_text';
+    public const FIELD_NOT_FOUND_LINKS_TITLE = 'not_found_links_title';
+    public const FIELD_NOT_FOUND_LINKS = 'not_found_links';
+    public const FIELD_LOGIN_HINT = 'login_hint';
+
+    // Federation fields
+    public const FIELD_FSGT_ACRONYM = 'fsgt_acronym';
+    public const FIELD_FSGT_NAME = 'fsgt_name';
+    public const FIELD_FSGT_URL = 'fsgt_url';
     public const FIELD_FSGT_LOGO = 'fsgt_logo';
+    public const FIELD_FSGT_WORDMARK = 'fsgt_wordmark';
     public const FIELD_FSGT_TEXT = 'fsgt_text';
+    public const FIELD_FSGT_AFFILIATION_LEAD = 'fsgt_affiliation_lead';
+    public const FIELD_FSGT_LINK_LABEL = 'fsgt_link_label';
+    public const FIELD_FSGT_CLUBS_LABEL = 'fsgt_clubs_label';
 
     // Adhesion fields
-    public const FIELD_ADHESION_LICENCE_FSGT = 'adhesion_licence_fsgt';
     public const FIELD_ADHESION_ADULTE_PALIERS = 'adhesion_adulte_paliers';
     public const FIELD_ADHESION_FAMILLE_PALIERS = 'adhesion_famille_paliers';
     public const FIELD_ADHESION_DOUBLE_PALIERS = 'adhesion_double_paliers';
 
-    // Gallery fields
-    public const FIELD_GALLERY_ALBUMS = 'lemur_gallery_albums';
 
-    /**
-     * Initialize theme options
-     */
     public static function init(): void
     {
         add_action('carbon_fields_register_fields', [self::class, 'registerFields']);
         add_filter('carbon_fields_should_save_field_value', [self::class, 'validateFieldValue'], 10, 3);
-        add_action('admin_head', [self::class, 'addAdminStyles']);
+        add_action('admin_menu', [self::class, 'redirectMovedPages'], 99);
+        add_action('admin_menu', [self::class, 'attachNativeMenuSaves'], 20);
     }
 
     /**
-     * Add custom admin styles for Carbon Fields
-     */
-    public static function addAdminStyles(): void
-    {
-        $screen = get_current_screen();
-        if (!$screen || $screen->id !== 'toplevel_page_lemur-options') {
-            return;
-        }
-
-        echo '<style>
-            .lemur-intro {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: #fff;
-                padding: 16px 20px;
-                border-radius: 8px;
-                margin-bottom: 20px;
-                font-size: 14px;
-                line-height: 1.5;
-            }
-            .lemur-intro strong {
-                display: block;
-                font-size: 15px;
-                margin-bottom: 4px;
-            }
-            .lemur-tip {
-                background: #f0f6fc;
-                border-left: 4px solid #2271b1;
-                padding: 12px 16px;
-                margin-bottom: 16px;
-                font-size: 13px;
-                color: #1d2327;
-            }
-            .cf-container .cf-field.cf-separator h3 {
-                background: #f6f7f7;
-                padding: 12px 16px;
-                margin: 24px -16px 16px;
-                border-top: 1px solid #dcdcde;
-                border-bottom: 1px solid #dcdcde;
-                font-size: 14px;
-                font-weight: 600;
-                color: #1d2327;
-            }
-            .cf-container .cf-complex__inserter-button {
-                background: #2271b1;
-                color: #fff;
-                border: none;
-                border-radius: 4px;
-            }
-            .cf-container .cf-complex__inserter-button:hover {
-                background: #135e96;
-            }
-        </style>';
-    }
-
-    /**
-     * Generate intro HTML block
-     *
-     * @param string $title Title text
-     * @param string $description Description text
-     * @return string HTML markup
-     */
-    private static function makeIntro(string $title, string $description): string
-    {
-        return sprintf(
-            '<div class="lemur-intro"><strong>%s</strong>%s</div>',
-            esc_html($title),
-            esc_html($description)
-        );
-    }
-
-    /**
-     * Generate tip HTML block
-     *
-     * @param string $text Tip text
-     * @return string HTML markup
-     */
-    private static function makeTip(string $text): string
-    {
-        return sprintf('<div class="lemur-tip">%s</div>', esc_html($text));
-    }
-
-    /**
-     * Validate field values before saving
-     *
      * @param bool                          $save  Whether to save the value
      * @param mixed                         $value The field value
      * @param \Carbon_Fields\Field\Field    $field The field object
@@ -205,16 +179,13 @@ class ThemeOptions
 
         $fieldName = $field->get_base_name();
 
-        // Validate email field
         if ($fieldName === self::FIELD_EMAIL && !empty($value) && !is_email($value)) {
             return false;
         }
 
-        // Validate URL fields
         $urlFields = [
-            self::FIELD_MAPS_URL,
             self::FIELD_ADHESION_LINK,
-            self::FIELD_GALETTE_URL,
+            self::FIELD_FSGT_URL,
             self::FIELD_FACEBOOK,
             self::FIELD_INSTAGRAM,
             self::FIELD_YOUTUBE,
@@ -228,482 +199,122 @@ class ThemeOptions
     }
 
     /**
-     * Register theme options container and fields
+     * Register the club options page and its sub-pages
      */
     public static function registerFields(): void
     {
-        Container::make('theme_options', __('Options Lemur', 'lemur'))
-            ->set_page_file('lemur-options')
-            ->set_page_menu_title(__('Lemur', 'lemur'))
-            ->set_page_menu_position(61)
+        $club = Container::make('theme_options', __('Le club', 'lemur'))
+            ->set_page_file(self::PAGE_FILE)
+            ->set_page_menu_position(self::MENU_POSITION)
             ->set_icon('dashicons-location-alt')
-            ->add_tab(__('Identité', 'lemur'), self::getIdentityFields())
-            ->add_tab(__('Contact', 'lemur'), self::getContactFields())
-            ->add_tab(__('Horaires', 'lemur'), self::getHoursFields())
-            ->add_tab(__('Accueil', 'lemur'), self::getHomepageFields())
-            ->add_tab(__('Adhésion', 'lemur'), self::getAdhesionFields())
-            ->add_tab(__('Liens', 'lemur'), self::getLinksFields())
-            ->add_tab(__('Galerie', 'lemur'), self::getGalleryFields());
+            ->add_tab(__('Identité', 'lemur'), IdentityTab::fields())
+            ->add_tab(__('Contact et réseaux', 'lemur'), array_merge(ContactTab::fields(), LinksTab::socialFields()))
+            ->add_tab(__('Adhésion', 'lemur'), MembershipTab::fields())
+            ->add_tab(__('Fédération', 'lemur'), FederationTab::fields());
+
+        Container::make('theme_options', __('Salles et accès', 'lemur'))
+            ->set_page_parent($club)
+            ->set_page_file(self::VENUES_PAGE_FILE)
+            ->add_tab(__('Salles et horaires', 'lemur'), PlacesTab::fields())
+            ->add_tab(__('Transports et localisation', 'lemur'), array_merge(ContactTab::transportFields(), PlacesTab::mapFields()));
+
+        Container::make('theme_options', __('Créneaux', 'lemur'))
+            ->set_page_file(self::SCHEDULE_PAGE_FILE)
+            ->set_page_menu_position(self::MENU_POSITION + 1)
+            ->set_icon('dashicons-calendar-alt')
+            ->add_fields(ScheduleTab::fields());
+
+        $home = Container::make('theme_options', __('Page d\'accueil', 'lemur'))
+            ->set_page_parent(self::PAGES_MENU)
+            ->set_page_file(self::HOME_PAGE_FILE);
+        self::addTabs($home, HomePage::tabs());
+
+        $frontPage = HomePage::staticPageId();
+        if ($frontPage > 0) {
+            // Keep the theme-options schema for public templates and WP-CLI. The
+            // page metabox edits the same option keys, including complex fields.
+            $home->where('current_user_capability', '=', 'do_not_allow');
+            $homeContent = Container::make('post_meta', __('Contenu de l’accueil', 'lemur'))
+                ->where('post_type', '=', 'page')
+                ->where('post_id', '=', $frontPage)
+                ->where('current_user_capability', '=', 'manage_options')
+                ->set_datastore(clone $home->get_datastore())
+                ->set_revisions_disabled(true)
+                ->set_priority('high');
+            self::addTabs($homeContent, HomePage::tabs());
+        }
+
+        $autoPages = Container::make('theme_options', __('Pages automatiques', 'lemur'))
+            ->set_page_parent(self::PAGES_MENU)
+            ->set_page_file(self::AUTO_PAGES_FILE);
+        self::addTabs($autoPages, AutoPages::tabs());
+
+        Container::make('theme_options', __('Référencement', 'lemur'))
+            ->set_page_parent(self::SETTINGS_MENU)
+            ->set_page_file(self::SEO_PAGE_FILE)
+            ->add_fields(SeoPage::generalFields());
+    }
+
+    public static function attachNativeMenuSaves(): void
+    {
+        $parents = [
+            self::HOME_PAGE_FILE => self::PAGES_MENU,
+            self::AUTO_PAGES_FILE => self::PAGES_MENU,
+            self::SEO_PAGE_FILE => self::SETTINGS_MENU,
+            MemberSettings::PAGE => self::SETTINGS_MENU,
+        ];
+
+        // Carbon computes its save hook without the parent slug. Native WordPress
+        // menus can resolve to a different hook, especially Pages.
+        foreach (Carbon_Fields::resolve('container_repository')->get_containers('theme_options') as $container) {
+            $slug = $container->get_page_file();
+            if (!isset($parents[$slug])) {
+                continue;
+            }
+
+            $hook = get_plugin_page_hook($slug, $parents[$slug]);
+            $save = [$container, '_save'];
+            if ($hook !== null && has_action('load-' . $hook, $save) === false) {
+                add_action('load-' . $hook, $save);
+            }
+        }
+    }
+
+    public static function redirectMovedPages(): void
+    {
+        global $pagenow;
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || !current_user_can('manage_options')) {
+            return;
+        }
+
+        $frontPage = HomePage::staticPageId();
+        $page = $_GET['page'] ?? null;
+        $destination = match (true) {
+            $page === self::HOME_PAGE_FILE && $frontPage > 0 && in_array($pagenow, ['admin.php', 'edit.php'], true)
+                => get_edit_post_link($frontPage, 'raw'),
+            $page === self::HOME_PAGE_FILE && $pagenow === 'admin.php'
+                => add_query_arg('page', self::HOME_PAGE_FILE, admin_url(self::PAGES_MENU)),
+            $page === self::AUTO_PAGES_FILE && $pagenow === 'admin.php'
+                => add_query_arg('page', self::AUTO_PAGES_FILE, admin_url(self::PAGES_MENU)),
+            $page === self::SEO_PAGE_FILE && $pagenow === 'admin.php'
+                => add_query_arg('page', self::SEO_PAGE_FILE, admin_url(self::SETTINGS_MENU)),
+            default => null,
+        };
+        if ($destination) {
+            wp_safe_redirect($destination);
+            exit;
+        }
     }
 
     /**
-     * Get identity fields
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
+     * @param \Carbon_Fields\Container\Container                      $container Options page
+     * @param array<string, array<int, \Carbon_Fields\Field\Field>> $tabs      Fields by tab label
      */
-    private static function getIdentityFields(): array
+    private static function addTabs($container, array $tabs): void
     {
-        return [
-            Field::make('html', 'identity_intro')
-                ->set_html(self::makeIntro(
-                    __('Identité visuelle', 'lemur'),
-                    __('Logos et description affichés sur l\'ensemble du site.', 'lemur')
-                )),
-
-            Field::make('image', self::FIELD_LOGO, __('Logo principal', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(33)
-                ->set_help_text(__('PNG transparent, ~80px de haut', 'lemur')),
-
-            Field::make('image', self::FIELD_LOGO_FOOTER, __('Logo footer', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(33)
-                ->set_help_text(__('Optionnel, version alternative', 'lemur')),
-
-            Field::make('image', self::FIELD_FAVICON, __('Favicon', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(33)
-                ->set_help_text(__('512×512px, PNG ou ICO', 'lemur')),
-        ];
-    }
-
-    /**
-     * Get contact fields
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getContactFields(): array
-    {
-        return [
-            Field::make('html', 'contact_intro')
-                ->set_html(self::makeIntro(
-                    __('Coordonnées du club', 'lemur'),
-                    __('Ces informations apparaissent sur la page Contact et dans le footer.', 'lemur')
-                )),
-
-            Field::make('text', self::FIELD_EMAIL, __('Email', 'lemur'))
-                ->set_attribute('type', 'email')
-                ->set_attribute('placeholder', 'contact@example.org')
-                ->set_width(50),
-
-            Field::make('text', self::FIELD_PHONE, __('Téléphone', 'lemur'))
-                ->set_attribute('placeholder', '01 23 45 67 89')
-                ->set_attribute('type', 'tel')
-                ->set_attribute('pattern', '[0-9 +]+')
-                ->set_width(50),
-
-            Field::make('textarea', self::FIELD_ADDRESS, __('Adresse', 'lemur'))
-                ->set_rows(2)
-                ->set_attribute('placeholder', "Nom du lieu\nAdresse, Code postal Ville"),
-
-            Field::make('text', self::FIELD_MAPS_URL, __('Lien Google Maps', 'lemur'))
-                ->set_attribute('placeholder', 'https://maps.google.com/...'),
-
-            Field::make('separator', 'sep_contact_map', __('Carte sur la page Contact', 'lemur')),
-
-            Field::make('textarea', self::FIELD_MAP_EMBED, __('Code iframe', 'lemur'))
-                ->set_rows(3)
-                ->set_width(60)
-                ->set_help_text(__('Google Maps > Partager > Intégrer', 'lemur')),
-
-            Field::make('image', self::FIELD_MAP_IMAGE, __('Ou image statique', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(40),
-
-            Field::make('separator', 'sep_contact_transport', __('Accès en transports', 'lemur')),
-
-            Field::make('complex', self::FIELD_TRANSPORT_LINES, __('Lignes', 'lemur'))
-                ->set_header_template('<%- type.toUpperCase() %> <%- line %> — <%- station || "..." %>')
-                ->add_fields([
-                    Field::make('select', 'type', __('Type', 'lemur'))
-                        ->set_options([
-                            'metro' => __('Métro', 'lemur'),
-                            'rer'   => __('RER', 'lemur'),
-                            'bus'   => __('Bus', 'lemur'),
-                            'tram'  => __('Tram', 'lemur'),
-                        ])
-                        ->set_width(20),
-
-                    Field::make('text', 'line', __('Ligne', 'lemur'))
-                        ->set_attribute('placeholder', '11')
-                        ->set_width(20),
-
-                    Field::make('text', 'station', __('Station', 'lemur'))
-                        ->set_attribute('placeholder', 'Nom de la station')
-                        ->set_width(60),
-                ]),
-
-            Field::make('separator', 'sep_contact_extra', __('Informations complémentaires', 'lemur')),
-
-            Field::make('rich_text', self::FIELD_CONTACT_ADDITIONAL, __('Infos additionnelles', 'lemur'))
-                ->set_help_text(__('Parking, accessibilité PMR, code d\'entrée...', 'lemur')),
-        ];
-    }
-
-    /**
-     * Get hours fields
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getHoursFields(): array
-    {
-        return [
-            Field::make('html', 'hours_intro')
-                ->set_html(self::makeIntro(
-                    __('Planning et horaires', 'lemur'),
-                    __('Configurez les créneaux d\'escalade et les horaires affichés sur le site.', 'lemur')
-                )),
-
-            Field::make('rich_text', self::FIELD_OPENING_HOURS, __('Horaires (footer)', 'lemur'))
-                ->set_help_text(__('Texte libre affiché dans le pied de page', 'lemur')),
-
-            Field::make('text', self::FIELD_HOURS_NOTE, __('Note', 'lemur'))
-                ->set_attribute('placeholder', __('Fermé pendant les vacances scolaires', 'lemur')),
-
-            Field::make('separator', 'sep_planning', __('Planning interactif', 'lemur')),
-
-            Field::make('html', 'planning_tip')
-                ->set_html(self::makeTip(__('Vous pouvez intégrer un Google Sheet publié ou saisir les créneaux manuellement ci-dessous.', 'lemur'))),
-
-            Field::make('text', self::FIELD_PLANNING_SHEET_URL, __('URL Google Sheet', 'lemur'))
-                ->set_attribute('placeholder', 'https://docs.google.com/spreadsheets/d/.../pubhtml')
-                ->set_help_text(__('Fichier > Partager > Publier sur le web', 'lemur')),
-
-            Field::make('separator', 'sep_schedule', __('Créneaux manuels', 'lemur')),
-
-            Field::make('complex', self::FIELD_SCHEDULE, __('Planning', 'lemur'))
-                ->set_header_template('<%- day.charAt(0).toUpperCase() + day.slice(1) %> <%- hours %> — <%- activity || location || "..." %>')
-                ->add_fields([
-                    Field::make('select', 'day', __('Jour', 'lemur'))
-                        ->set_options([
-                            'lundi'    => __('Lundi', 'lemur'),
-                            'mardi'    => __('Mardi', 'lemur'),
-                            'mercredi' => __('Mercredi', 'lemur'),
-                            'jeudi'    => __('Jeudi', 'lemur'),
-                            'vendredi' => __('Vendredi', 'lemur'),
-                            'samedi'   => __('Samedi', 'lemur'),
-                            'dimanche' => __('Dimanche', 'lemur'),
-                        ])
-                        ->set_width(20),
-
-                    Field::make('text', 'hours', __('Horaire', 'lemur'))
-                        ->set_attribute('placeholder', '19h-21h30')
-                        ->set_width(20),
-
-                    Field::make('text', 'location', __('Lieu', 'lemur'))
-                        ->set_attribute('placeholder', 'Antrebloc')
-                        ->set_width(30),
-
-                    Field::make('text', 'activity', __('Activité', 'lemur'))
-                        ->set_attribute('placeholder', 'Bloc tous niveaux')
-                        ->set_width(30),
-                ]),
-        ];
-    }
-
-    /**
-     * Get homepage fields
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getHomepageFields(): array
-    {
-        return [
-            Field::make('html', 'homepage_intro')
-                ->set_html(self::makeIntro(
-                    __('Page d\'accueil', 'lemur'),
-                    __('Personnalisez le contenu de la page d\'accueil du site.', 'lemur')
-                )),
-
-            // Hero Banner
-            Field::make('separator', 'sep_hero', __('Bannière hero', 'lemur')),
-
-            Field::make('image', self::FIELD_HOME_HERO_IMAGE, __('Image de fond', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(50)
-                ->set_help_text(__('1920×1080px minimum', 'lemur')),
-
-            Field::make('select', self::FIELD_HOME_HERO_TEXT_COLOR, __('Couleur texte', 'lemur'))
-                ->set_options([
-                    'light' => __('Blanc', 'lemur'),
-                    'dark'  => __('Noir', 'lemur'),
-                ])
-                ->set_default_value('light')
-                ->set_width(25),
-
-            Field::make('text', self::FIELD_HOME_HERO_SLOGAN, __('Slogan', 'lemur'))
-                ->set_default_value(__('L\'escalade pour tous', 'lemur'))
-                ->set_width(50),
-
-            Field::make('text', self::FIELD_HOME_HERO_SUBTITLE, __('Sous-titre', 'lemur'))
-                ->set_attribute('placeholder', __('Club associatif à...', 'lemur'))
-                ->set_width(50),
-
-            // Values section
-            Field::make('separator', 'sep_values', __('Nos valeurs', 'lemur')),
-
-            Field::make('text', self::FIELD_HOME_VALUES_TITLE, __('Titre', 'lemur'))
-                ->set_default_value(__('Nos valeurs', 'lemur'))
-                ->set_width(40),
-
-            Field::make('textarea', self::FIELD_HOME_VALUES_INTRO, __('Texte intro', 'lemur'))
-                ->set_rows(2)
-                ->set_width(60),
-
-            Field::make('complex', self::FIELD_HOME_VALUES_LIST, __('Valeurs', 'lemur'))
-                ->set_header_template('<%- title || "Nouvelle valeur" %>')
-                ->add_fields([
-                    Field::make('text', 'icon', __('Icone', 'lemur'))
-                        ->set_attribute('placeholder', 'users')
-                        ->set_width(15),
-                    Field::make('text', 'title', __('Titre', 'lemur'))
-                        ->set_width(25),
-                    Field::make('textarea', 'description', __('Description', 'lemur'))
-                        ->set_rows(2)
-                        ->set_width(60),
-                ]),
-
-            // Grimper section
-            Field::make('separator', 'sep_grimper', __('Où grimper', 'lemur')),
-
-            Field::make('text', self::FIELD_HOME_GRIMPER_TITLE, __('Titre', 'lemur'))
-                ->set_default_value(__('Où grimper ?', 'lemur'))
-                ->set_width(40),
-
-            Field::make('textarea', self::FIELD_HOME_GRIMPER_INTRO, __('Texte intro', 'lemur'))
-                ->set_rows(2)
-                ->set_width(60),
-
-            Field::make('complex', self::FIELD_HOME_GRIMPER_MAIN_GYM, __('Salle principale', 'lemur'))
-                ->set_max(1)
-                ->set_header_template('<%- name || "Configurer la salle" %>')
-                ->add_fields([
-                    Field::make('text', 'name', __('Nom', 'lemur'))
-                        ->set_attribute('placeholder', 'Antrebloc')
-                        ->set_width(50),
-                    Field::make('text', 'address', __('Adresse', 'lemur'))
-                        ->set_width(50),
-                    Field::make('complex', 'schedule', __('Créneaux', 'lemur'))
-                        ->set_header_template('<%- day %> <%- time %>')
-                        ->add_fields([
-                            Field::make('text', 'day', __('Jour', 'lemur'))
-                                ->set_attribute('placeholder', 'Mardi')
-                                ->set_width(30),
-                            Field::make('text', 'time', __('Horaire', 'lemur'))
-                                ->set_attribute('placeholder', '19h-21h30')
-                                ->set_width(30),
-                            Field::make('text', 'audience', __('Public', 'lemur'))
-                                ->set_attribute('placeholder', 'Tous niveaux')
-                                ->set_width(40),
-                        ]),
-                ]),
-
-            Field::make('complex', self::FIELD_HOME_GRIMPER_OTHER_GYMS, __('Autres salles', 'lemur'))
-                ->set_header_template('<%- name || "Nouvelle salle" %>')
-                ->add_fields([
-                    Field::make('text', 'name', __('Nom', 'lemur'))
-                        ->set_width(50),
-                    Field::make('text', 'info', __('Info', 'lemur'))
-                        ->set_attribute('placeholder', 'Accès libre')
-                        ->set_width(50),
-                ]),
-
-            // Activities section
-            Field::make('separator', 'sep_activities', __('Nos activités', 'lemur')),
-
-            Field::make('text', self::FIELD_HOME_ACTIVITIES_TITLE, __('Titre', 'lemur'))
-                ->set_default_value(__('Nos activités', 'lemur'))
-                ->set_width(40),
-
-            Field::make('textarea', self::FIELD_HOME_ACTIVITIES_INTRO, __('Texte intro', 'lemur'))
-                ->set_rows(2)
-                ->set_width(60),
-
-            Field::make('complex', self::FIELD_HOME_ACTIVITIES_LIST, __('Activités', 'lemur'))
-                ->set_header_template('<%- title || "Nouvelle activité" %>')
-                ->add_fields([
-                    Field::make('text', 'icon', __('Icone', 'lemur'))
-                        ->set_attribute('placeholder', 'climbing')
-                        ->set_width(15),
-                    Field::make('text', 'title', __('Titre', 'lemur'))
-                        ->set_width(25),
-                    Field::make('text', 'description', __('Description', 'lemur'))
-                        ->set_width(60),
-                ]),
-
-            // CTA section
-            Field::make('separator', 'sep_cta', __('Bandeau d\'appel à l\'action', 'lemur')),
-
-            Field::make('text', self::FIELD_HOME_CTA_TITLE, __('Titre', 'lemur'))
-                ->set_default_value(__('Envie de grimper avec nous ?', 'lemur'))
-                ->set_width(40),
-
-            Field::make('textarea', self::FIELD_HOME_CTA_DESCRIPTION, __('Texte', 'lemur'))
-                ->set_default_value(__('Rejoignez notre association et découvrez l\'escalade dans une ambiance conviviale.', 'lemur'))
-                ->set_rows(2)
-                ->set_width(60),
-        ];
-    }
-
-    /**
-     * Get adhesion fields (tiered pricing configuration)
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getAdhesionFields(): array
-    {
-        return [
-            Field::make('html', 'adhesion_intro')
-                ->set_html(self::makeIntro(
-                    __('Cotisations à prix libre', 'lemur'),
-                    __('Configurez les paliers affichés sur la page Adhésion.', 'lemur')
-                )),
-
-            Field::make('text', self::FIELD_ADHESION_LICENCE_FSGT, __('Licence FSGT', 'lemur'))
-                ->set_attribute('type', 'number')
-                ->set_attribute('min', '0')
-                ->set_default_value('40')
-                ->set_width(30)
-                ->set_help_text(__('Part fédérale en euros', 'lemur')),
-
-            Field::make('separator', 'sep_adhesion_adulte', __('Formule Adulte', 'lemur')),
-
-            Field::make('text', self::FIELD_ADHESION_ADULTE_PALIERS, __('Paliers', 'lemur'))
-                ->set_default_value('50,80,110,140,170,200')
-                ->set_help_text(__('Montants séparés par virgule (sans espaces)', 'lemur')),
-
-            Field::make('separator', 'sep_adhesion_famille', __('Formule Famille', 'lemur')),
-
-            Field::make('text', self::FIELD_ADHESION_FAMILLE_PALIERS, __('Paliers', 'lemur'))
-                ->set_default_value('80,110,140,170,200,230')
-                ->set_help_text(__('Montants séparés par virgule', 'lemur')),
-
-            Field::make('separator', 'sep_adhesion_double', __('Double licence FSGT', 'lemur')),
-
-            Field::make('text', self::FIELD_ADHESION_DOUBLE_PALIERS, __('Paliers', 'lemur'))
-                ->set_default_value('10,40,70,100,130,160')
-                ->set_help_text(__('Pour membres déjà licenciés FSGT ailleurs', 'lemur')),
-
-            Field::make('separator', 'sep_fsgt', __('Affiliation FSGT', 'lemur')),
-
-            Field::make('image', self::FIELD_FSGT_LOGO, __('Logo FSGT', 'lemur'))
-                ->set_value_type('id')
-                ->set_width(30)
-                ->set_help_text(__('Pour le préfooter', 'lemur')),
-
-            Field::make('text', self::FIELD_FSGT_TEXT, __('Texte FSGT', 'lemur'))
-                ->set_default_value(__('Club affilié à la Fédération Sportive et Gymnique du Travail', 'lemur'))
-                ->set_width(70),
-        ];
-    }
-
-    /**
-     * Get links fields (external links + social media)
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getLinksFields(): array
-    {
-        return [
-            Field::make('html', 'links_intro')
-                ->set_html(self::makeIntro(
-                    __('Liens externes', 'lemur'),
-                    __('Réseaux sociaux, espace membre et liens partenaires.', 'lemur')
-                )),
-
-            Field::make('separator', 'sep_cta_main', __('Bouton principal (CTA)', 'lemur')),
-
-            Field::make('text', self::FIELD_ADHESION_LINK, __('URL inscription', 'lemur'))
-                ->set_attribute('placeholder', 'https://docs.google.com/forms/...')
-                ->set_width(60)
-                ->set_help_text(__('Liste d\'attente ou formulaire', 'lemur')),
-
-            Field::make('text', self::FIELD_ADHESION_TEXT, __('Texte bouton', 'lemur'))
-                ->set_default_value(__('Nous rejoindre', 'lemur'))
-                ->set_width(40),
-
-            Field::make('separator', 'sep_member_area', __('Espace membre', 'lemur')),
-
-            Field::make('text', self::FIELD_GALETTE_URL, __('URL Galette', 'lemur'))
-                ->set_attribute('placeholder', 'https://galette.example.org')
-                ->set_help_text(__('Gestion des adhérents', 'lemur')),
-
-            Field::make('separator', 'sep_social', __('Réseaux sociaux', 'lemur')),
-
-            Field::make('text', self::FIELD_FACEBOOK, __('Facebook', 'lemur'))
-                ->set_attribute('placeholder', 'https://facebook.com/...')
-                ->set_width(33),
-
-            Field::make('text', self::FIELD_INSTAGRAM, __('Instagram', 'lemur'))
-                ->set_attribute('placeholder', 'https://instagram.com/...')
-                ->set_width(33),
-
-            Field::make('text', self::FIELD_YOUTUBE, __('YouTube', 'lemur'))
-                ->set_attribute('placeholder', 'https://youtube.com/...')
-                ->set_width(33),
-
-            Field::make('separator', 'sep_partners', __('Liens partenaires', 'lemur')),
-
-            Field::make('complex', self::FIELD_EXTERNAL_LINKS, __('Autres liens', 'lemur'))
-                ->set_header_template('<%- label || "Nouveau lien" %>')
-                ->set_help_text(__('Liens affichés dans le footer', 'lemur'))
-                ->add_fields([
-                    Field::make('text', 'label', __('Libellé', 'lemur'))
-                        ->set_required(true)
-                        ->set_width(40),
-
-                    Field::make('text', 'url', __('URL', 'lemur'))
-                        ->set_attribute('placeholder', 'https://')
-                        ->set_required(true)
-                        ->set_width(45),
-
-                    Field::make('checkbox', 'new_tab', __('Nouvel onglet', 'lemur'))
-                        ->set_option_value('yes')
-                        ->set_default_value(true)
-                        ->set_width(15),
-                ]),
-        ];
-    }
-
-    /**
-     * Get gallery fields
-     *
-     * @return array<int, \Carbon_Fields\Field\Field>
-     */
-    private static function getGalleryFields(): array
-    {
-        return [
-            Field::make('html', 'gallery_intro')
-                ->set_html(self::makeIntro(
-                    __('Galerie photo', 'lemur'),
-                    __('Organisez vos photos en albums pour la page Galerie.', 'lemur')
-                )),
-
-            Field::make('complex', self::FIELD_GALLERY_ALBUMS, __('Albums', 'lemur'))
-                ->set_layout('tabbed-vertical')
-                ->set_header_template('<%- name || "Nouvel album" %>')
-                ->add_fields([
-                    Field::make('text', 'name', __('Nom', 'lemur'))
-                        ->set_required(true)
-                        ->set_width(50),
-
-                    Field::make('textarea', 'description', __('Description', 'lemur'))
-                        ->set_rows(2)
-                        ->set_width(50),
-
-                    Field::make('media_gallery', 'images', __('Photos', 'lemur'))
-                        ->set_type(['image']),
-                ]),
-        ];
+        foreach ($tabs as $label => $fields) {
+            $container->add_tab($label, $fields);
+        }
     }
 }

@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'src/js/main.js'),
         style: resolve(__dirname, 'src/css/main.css'),
+        login: resolve(__dirname, 'src/css/login.css'),
       },
       output: {
         entryFileNames: 'js/[name]-[hash].js',

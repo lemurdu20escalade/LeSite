@@ -1,90 +1,115 @@
 /**
- * Values Block
+ * Values
  *
- * Association values displayed in a card grid.
+ * Mosaic of coloured panels, shared by the homepage section
+ * (sections/home-values.php) and the page block (blocks/block-values.php).
  *
  * @package Lemur
  */
 
-.block-values {
-  padding: var(--spacing-16) 0;
-  background-color: var(--color-neutral-50);
-}
-
 .block-values__header {
-  text-align: center;
-  max-width: var(--content-maxWidth);
-  margin: 0 auto var(--spacing-12);
+  margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 }
 
 .block-values__title {
-  font-size: var(--fontSize-3xl);
-  font-weight: var(--fontWeight-bold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--spacing-4);
-
-  @media (min-width: 768px) {
-    font-size: var(--fontSize-4xl);
-  }
+  margin: 0;
+  font-size: var(--fontSize-4xl);
 }
 
 .block-values__intro {
-  font-size: var(--fontSize-lg);
-  color: var(--color-text-secondary);
-  line-height: var(--lineHeight-relaxed);
+  max-width: 60ch;
+  margin: var(--spacing-3) 0 0;
+  color: var(--color-text-body);
 }
 
-.block-values__grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
-}
+.values-mosaic {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--borderRadius-2xl);
+  background-color: var(--color-bg-secondary);
 
-.block-values__grid > * {
-  width: 100%;
-}
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
-@media (min-width: 640px) {
-  .block-values__grid > * {
-    width: calc(50% - 0.75rem);
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
-  .block-values__grid > * {
-    width: calc(33.333% - 1rem);
-  }
-}
-
-/* Value Card */
 .value-card {
-  background-color: var(--color-bg-primary);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--borderRadius-lg);
-  padding: var(--spacing-8);
-  transition: border-color var(--transition-base), transform var(--transition-base);
+  --value-card-text: var(--color-text-inverse);
+  --color-heading: var(--value-card-text);
 
-  &:hover {
-    border-color: var(--color-primary-300);
-    transform: translateY(-2px);
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  padding: var(--spacing-6);
+  color: var(--value-card-text);
+  background-color: var(--color-primary-600);
+
+  &:nth-child(4n + 2) {
+    background-color: var(--color-bg-accent);
+  }
+
+  &:nth-child(4n + 3) {
+    --value-card-text: var(--color-text-primary);
+
+    background-color: var(--color-primary-100);
+  }
+
+  &:nth-child(4n + 4) {
+    --value-card-text: var(--color-text-primary);
+
+    background-color: var(--color-bg-secondary);
   }
 }
 
 .value-card__icon {
-  font-size: var(--fontSize-3xl);
-  margin-bottom: var(--spacing-4);
+  flex-shrink: 0;
+  margin-bottom: var(--spacing-6);
 }
 
 .value-card__title {
-  font-size: var(--fontSize-xl);
-  font-weight: var(--fontWeight-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--spacing-3);
+  margin: 0 0 var(--spacing-2);
+  font-size: 1.5rem;
+  font-weight: var(--fontWeight-extrabold);
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 640px) {
+    .value-card {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+
+    .value-card__title {
+      grid-row: 2;
+    }
+
+    .value-card__description {
+      grid-row: 3;
+    }
+  }
 }
 
 .value-card__description {
-  font-size: var(--fontSize-base);
-  color: var(--color-text-secondary);
-  line-height: var(--lineHeight-relaxed);
+  margin: 0;
+  font-size: var(--fontSize-sm);
+  line-height: var(--lineHeight-normal);
+}
+
+.values-fsgt {
+  margin: var(--spacing-6) 0 0;
+  color: var(--color-text-body);
+}
+
+.values-fsgt__link {
+  color: var(--color-primary-600);
+
+  &:hover {
+    color: var(--color-primary-700);
+  }
 }

@@ -2,7 +2,7 @@
 /**
  * Block: Activities / Activités
  *
- * Displays climbing activities with alternating layout.
+ * Displays climbing activities as a grid of framed cards.
  *
  * @package Lemur
  */
@@ -15,7 +15,6 @@ $index = lemur_get_block_index();
 $title = $data['title'] ?? __('Nos activités', 'lemur');
 $activities = $data['activities'] ?? [];
 
-// Skip block if no activities
 if (empty($activities)) {
     return;
 }
@@ -33,12 +32,8 @@ if (empty($activities)) {
         <?php endif; ?>
 
         <div class="activities-list">
-            <?php foreach ($activities as $activity_index => $activity) : ?>
-                <?php
-                $is_reversed = ($activity_index % 2 !== 0);
-                $modifier = $is_reversed ? 'activity-item--reversed' : '';
-                ?>
-                <article class="activity-item <?php echo esc_attr($modifier); ?>">
+            <?php foreach ($activities as $activity) : ?>
+                <article class="activity-item frame">
                     <?php if (!empty($activity['image'])) : ?>
                         <div class="activity-item__image">
                             <?php echo wp_get_attachment_image(
@@ -52,9 +47,10 @@ if (empty($activities)) {
 
                     <div class="activity-item__content">
                         <?php if (!empty($activity['icon'])) : ?>
-                            <span class="activity-item__icon" aria-hidden="true">
-                                <?php echo esc_html($activity['icon']); ?>
-                            </span>
+                            <?php
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG built by the theme
+                            echo lemur_content_icon($activity['icon'], ['width' => 40, 'height' => 40, 'class' => 'activity-item__icon']);
+                            ?>
                         <?php endif; ?>
 
                         <?php if (!empty($activity['title'])) : ?>
@@ -83,7 +79,7 @@ if (empty($activities)) {
                         <?php endif; ?>
 
                         <?php if (!empty($activity['level'])) : ?>
-                            <span class="activity-item__level">
+                            <span class="activity-item__level pill">
                                 <?php echo esc_html($activity['level']); ?>
                             </span>
                         <?php endif; ?>

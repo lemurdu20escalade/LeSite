@@ -15,26 +15,15 @@ use Carbon_Fields\Container;
 use Carbon_Fields\Field;
 use Lemur\CustomPostTypes\Traits\HasDefaultTerms;
 
-/**
- * Events CPT with taxonomy and custom fields
- */
 class Events
 {
     use HasDefaultTerms;
-    /**
-     * Post type slug
-     */
     public const POST_TYPE = 'evenements';
 
-    /**
-     * Taxonomy slug
-     */
     public const TAXONOMY = 'type-evenement';
 
-    /**
-     * Field keys
-     */
     public const FIELD_DATE_START = 'event_date_start';
+    public const META_DATE_START = '_' . self::FIELD_DATE_START;
     public const FIELD_DATE_END = 'event_date_end';
     public const FIELD_TIME_START = 'event_time_start';
     public const FIELD_TIME_END = 'event_time_end';
@@ -50,31 +39,22 @@ class Events
     public const FIELD_EQUIPMENT = 'event_equipment';
     public const FIELD_ORGANIZER = 'event_organizer';
 
-    /**
-     * Initialize the Events CPT
-     */
     public static function init(): void
     {
         add_action('init', [self::class, 'register']);
         add_action('init', [self::class, 'registerTaxonomy']);
         add_action('carbon_fields_register_fields', [self::class, 'registerFields']);
 
-        // Admin columns
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [self::class, 'addAdminColumns']);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [self::class, 'renderAdminColumns'], 10, 2);
         add_filter('manage_edit-' . self::POST_TYPE . '_sortable_columns', [self::class, 'sortableColumns']);
 
-        // Modify archive query
         add_action('pre_get_posts', [self::class, 'modifyArchiveQuery']);
 
-        // Clear cache on event save/update/delete
         add_action('save_post_' . self::POST_TYPE, [self::class, 'clearEventsCache'], 10);
         add_action('deleted_post', [self::class, 'clearEventsCacheOnDelete'], 10, 2);
     }
 
-    /**
-     * Clear events transient cache
-     */
     public static function clearEventsCache(): void
     {
         global $wpdb;
@@ -94,12 +74,6 @@ class Events
         );
     }
 
-    /**
-     * Clear cache when an event is deleted
-     *
-     * @param int      $post_id Post ID
-     * @param \WP_Post $post    Post object
-     */
     public static function clearEventsCacheOnDelete(int $post_id, \WP_Post $post): void
     {
         if ($post->post_type === self::POST_TYPE) {
@@ -107,9 +81,6 @@ class Events
         }
     }
 
-    /**
-     * Register the post type
-     */
     public static function register(): void
     {
         $labels = [
@@ -157,9 +128,6 @@ class Events
         register_post_type(self::POST_TYPE, $args);
     }
 
-    /**
-     * Register the event type taxonomy
-     */
     public static function registerTaxonomy(): void
     {
         $labels = [
@@ -191,13 +159,9 @@ class Events
 
         register_taxonomy(self::TAXONOMY, [self::POST_TYPE], $args);
 
-        // Add default terms
         self::insertDefaultTerms();
     }
 
-    /**
-     * Insert default taxonomy terms
-     */
     private static function insertDefaultTerms(): void
     {
         self::insertTermsOnce(self::TAXONOMY, [
@@ -209,32 +173,27 @@ class Events
         ]);
     }
 
-    /**
-     * Register Carbon Fields for events
-     */
     public static function registerFields(): void
     {
         Container::make('post_meta', __('Détails de l\'événement', 'lemur'))
             ->where('post_type', '=', self::POST_TYPE)
-            ->add_fields([
-                // Dates & Times on same row
-                Field::make('date', self::FIELD_DATE_START, __('Date début', 'lemur'))
+            ->add_tab(__('Date et lieu', 'lemur'), [
+                Field::make('date', self::FIELD_DATE_START, __('Date de début', 'lemur'))
                     ->set_storage_format('Y-m-d')
                     ->set_width(25)
                     ->set_required(true),
 
-                Field::make('date', self::FIELD_DATE_END, __('Date fin', 'lemur'))
+                Field::make('date', self::FIELD_DATE_END, __('Date de fin', 'lemur'))
                     ->set_storage_format('Y-m-d')
                     ->set_width(25)
                     ->set_help_text(__('Si plusieurs jours', 'lemur')),
 
-                Field::make('time', self::FIELD_TIME_START, __('Heure début', 'lemur'))
+                Field::make('time', self::FIELD_TIME_START, __('Heure de début', 'lemur'))
                     ->set_width(25),
 
-                Field::make('time', self::FIELD_TIME_END, __('Heure fin', 'lemur'))
+                Field::make('time', self::FIELD_TIME_END, __('Heure de fin', 'lemur'))
                     ->set_width(25),
 
-                // Location
                 Field::make('separator', 'sep_location', __('Lieu', 'lemur')),
 
                 Field::make('text', self::FIELD_LOCATION, __('Nom du lieu', 'lemur'))
@@ -245,13 +204,13 @@ class Events
                     ->set_width(40),
 
                 Field::make('text', self::FIELD_MAP_LINK, __('Carte', 'lemur'))
+                    ->set_attribute('type', 'url')
                     ->set_attribute('placeholder', 'https://maps.google.com/...')
                     ->set_width(20),
-
-                // Registration section
-                Field::make('separator', 'sep_registration', __('Inscription', 'lemur')),
-
-                Field::make('text', self::FIELD_REGISTRATION_LINK, __('Lien inscription', 'lemur'))
+            ])
+            ->add_tab(__('Inscriptions', 'lemur'), [
+                Field::make('text', self::FIELD_REGISTRATION_LINK, __('Lien d’inscription', 'lemur'))
+                    ->set_attribute('type', 'url')
                     ->set_attribute('placeholder', 'https://...')
                     ->set_width(40),
 
@@ -259,17 +218,15 @@ class Events
                     ->set_storage_format('Y-m-d')
                     ->set_width(20),
 
-                Field::make('select', self::FIELD_MAX_PARTICIPANTS, __('Places max', 'lemur'))
+                Field::make('select', self::FIELD_MAX_PARTICIPANTS, __('Nombre de places', 'lemur'))
                     ->set_options(self::getParticipantOptions())
                     ->set_width(20),
 
                 Field::make('select', self::FIELD_CURRENT_PARTICIPANTS, __('Inscrits', 'lemur'))
                     ->set_options(self::getParticipantOptions())
                     ->set_width(20),
-
-                // Details section
-                Field::make('separator', 'sep_details', __('Infos pratiques', 'lemur')),
-
+            ])
+            ->add_tab(__('Infos pratiques', 'lemur'), [
                 Field::make('select', self::FIELD_DIFFICULTY, __('Niveau', 'lemur'))
                     ->set_options([
                         ''             => __('Tous niveaux', 'lemur'),
@@ -296,8 +253,6 @@ class Events
     }
 
     /**
-     * Get participant count options for select fields
-     *
      * @return array<string, string>
      */
     private static function getParticipantOptions(): array
@@ -308,7 +263,6 @@ class Events
             $options[(string) $i] = (string) $i;
         }
 
-        // Add larger options
         $options['60'] = '60';
         $options['80'] = '80';
         $options['100'] = '100';
@@ -319,8 +273,6 @@ class Events
     }
 
     /**
-     * Add custom admin columns
-     *
      * @param array<string, string> $columns Existing columns
      * @return array<string, string>
      */
@@ -340,12 +292,6 @@ class Events
         return $new_columns;
     }
 
-    /**
-     * Render custom admin columns
-     *
-     * @param string $column  Column key
-     * @param int    $post_id Post ID
-     */
     public static function renderAdminColumns(string $column, int $post_id): void
     {
         switch ($column) {
@@ -366,8 +312,6 @@ class Events
     }
 
     /**
-     * Make columns sortable
-     *
      * @param array<string, string> $columns Sortable columns
      * @return array<string, string>
      */
@@ -378,11 +322,7 @@ class Events
     }
 
     /**
-     * Modify archive query to sort by event date
-     *
-     * Handles both frontend archive sorting and admin column sorting.
-     *
-     * @param \WP_Query $query The query object
+     * Sorts both the front-end archive and the admin list by event date
      */
     public static function modifyArchiveQuery(\WP_Query $query): void
     {
@@ -390,8 +330,7 @@ class Events
             return;
         }
 
-        // Carbon Fields stores meta with underscore prefix
-        $meta_key = '_' . self::FIELD_DATE_START;
+        $meta_key = self::META_DATE_START;
 
         // Admin sorting by event_date column
         if (is_admin() && $query->get('post_type') === self::POST_TYPE) {
@@ -407,7 +346,6 @@ class Events
             return;
         }
 
-        // Sort by event date
         $query->set('meta_key', $meta_key);
         $query->set('orderby', 'meta_value');
         $query->set('order', 'ASC');
@@ -427,8 +365,6 @@ class Events
     }
 
     /**
-     * Get event meta data
-     *
      * @param int $post_id Event post ID
      * @return array<string, mixed>
      */

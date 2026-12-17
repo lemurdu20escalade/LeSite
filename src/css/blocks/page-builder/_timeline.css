@@ -1,0 +1,133 @@
+/**
+ * Page builder: Timeline
+ *
+ * One rail on the left edge of the container, events on the second of the
+ * twelve columns. Where the browser can tie an animation to scrolling, the
+ * rail unrolls as one line down the page, and each event appears when the
+ * line reaches its dot.
+ *
+ * @package Lemur
+ */
+
+.block-timeline__list {
+  --timeline-marker-size: 1.125rem;
+
+  position: relative;
+
+  /* Drawn out of flow: a real border would shift the items off the columns. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    border-left: var(--border-accent);
+  }
+}
+
+.block-timeline__item {
+  position: relative;
+  padding-block: var(--spacing-4);
+  padding-left: calc((100% - 11 * var(--grid-gap)) / 12 + var(--grid-gap));
+}
+
+.block-timeline__item:first-child {
+  padding-top: 0;
+}
+
+.block-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+/* 1px is half the 2px rail, so the dot sits centred on it. */
+.block-timeline__marker {
+  position: absolute;
+  top: calc(var(--spacing-4) + 0.25rem);
+  left: calc(var(--timeline-marker-size) / -2 + 1px);
+  width: var(--timeline-marker-size);
+  height: var(--timeline-marker-size);
+  background-color: var(--color-marker);
+  border-radius: var(--borderRadius-full);
+}
+
+.block-timeline__item:first-child .block-timeline__marker {
+  top: 0.25rem;
+}
+
+.block-timeline__content {
+  max-width: 68ch;
+}
+
+.block-timeline__date {
+  margin-bottom: var(--spacing-3);
+}
+
+.block-timeline__event-title {
+  font-size: var(--fontSize-xl);
+  margin-bottom: var(--spacing-2);
+}
+
+.block-timeline__description {
+  margin-bottom: 0;
+}
+
+.block-timeline__image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: var(--spacing-4);
+  border-radius: var(--borderRadius-lg);
+}
+
+@media (min-width: 1024px) {
+  .block-timeline__list::before {
+    left: calc(50% - 1px);
+  }
+
+  .block-timeline__item {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(var(--grid-gap) * 2);
+    padding-left: 0;
+  }
+
+  .block-timeline__marker {
+    left: calc(50% - var(--timeline-marker-size) / 2);
+  }
+
+  .block-timeline__item:nth-child(odd) .block-timeline__content {
+    grid-column: 1;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .block-timeline__item:nth-child(even) .block-timeline__content {
+    grid-column: 2;
+  }
+
+  .block-timeline__item:nth-child(odd) .block-timeline__image {
+    margin-inline-start: auto;
+  }
+}
+
+/* Only the rail animates. Dates and text stay readable throughout the scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .block-timeline__list {
+      view-timeline: --timeline-rail block;
+      view-timeline-inset: 0 35%;
+
+      &::before {
+        transform-origin: top;
+        animation: timeline-rail linear both;
+        animation-timeline: --timeline-rail;
+        animation-range: entry-crossing 0% entry-crossing 100%;
+      }
+    }
+  }
+}
+
+@keyframes timeline-rail {
+  from {
+    scale: 1 0;
+  }
+}

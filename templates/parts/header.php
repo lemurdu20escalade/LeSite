@@ -2,8 +2,8 @@
 /**
  * Header Template Part
  *
- * Displays the site header with sticky behavior and accessible navigation.
- * Uses Alpine.js for interactive functionality.
+ * Site header: logo and name, primary navigation, membership button,
+ * and the toggle panel that replaces the navigation under 1024px.
  *
  * @package Lemur
  */
@@ -12,16 +12,10 @@ declare(strict_types=1);
 
 use Lemur\Fields\ThemeOptions;
 
-// Get CTA link
-$adhesion_link = lemur_get_option(ThemeOptions::FIELD_ADHESION_LINK);
-if (!$adhesion_link) {
-    $adhesion_page = get_page_by_path('nous-rejoindre');
-    $adhesion_link = $adhesion_page ? get_permalink($adhesion_page) : '#';
-}
-
-// Get member area link
 $member_page = get_page_by_path('espace-membre');
 $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-membre/');
+$wordmark_id = (int) lemur_get_option(ThemeOptions::FIELD_WORDMARK);
+$show_member_button = is_user_logged_in() && empty(lemur_get_option(ThemeOptions::FIELD_MEMBER_BUTTON_HIDDEN));
 ?>
 
 <header
@@ -32,7 +26,6 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
 >
     <div class="site-header__container container">
 
-        <!-- Logo -->
         <a
             href="<?php echo esc_url(home_url('/')); ?>"
             class="site-header__logo"
@@ -40,19 +33,30 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
         >
             <?php
             $logo_id = lemur_get_logo_id();
-            if ($logo_id) :
+            if ($logo_id) {
                 echo wp_get_attachment_image($logo_id, 'medium', false, [
                     'class' => 'site-header__logo-img',
-                    'alt' => esc_attr(get_bloginfo('name')),
+                    'alt' => '',
+                    'loading' => 'eager',
                 ]);
-            else :
+            }
+            ?>
+            <?php if ($wordmark_id > 0) : ?>
+                <?php
+                // The link is already named by its aria-label: the drawn name is decorative.
+                echo wp_get_attachment_image($wordmark_id, 'medium', false, [
+                    'class' => 'site-header__wordmark',
+                    'alt' => '',
+                    'loading' => 'eager',
+                ]);
                 ?>
+            <?php else : ?>
                 <span class="site-header__logo-text"><?php echo esc_html(get_bloginfo('name')); ?></span>
             <?php endif; ?>
         </a>
 
-        <!-- Navigation principale (desktop) -->
         <nav
+            id="main-navigation"
             class="site-header__nav"
             aria-label="<?php esc_attr_e('Navigation principale', 'lemur'); ?>"
         >
@@ -64,23 +68,19 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
                 'menu_id' => 'primary-menu',
                 'fallback_cb' => false,
                 'walker' => new \Lemur\Core\NavigationWalker(),
-                'items_wrap' => '<ul id="%1$s" class="%2$s" role="menubar">%3$s</ul>',
             ]);
             ?>
         </nav>
 
-        <!-- Actions : CTA + Espace membre -->
         <div class="site-header__actions">
-            <!-- Bouton CTA "Nous rejoindre" - toujours visible -->
-            <a
-                href="<?php echo esc_url($adhesion_link); ?>"
-                class="btn btn--primary site-header__cta"
-            >
-                <?php esc_html_e('Nous rejoindre', 'lemur'); ?>
-            </a>
+            <?php
+            get_template_part('templates/parts/components/adhesion-button', null, [
+                'class' => 'btn btn--primary site-header__cta',
+                'short' => true,
+            ]);
+            ?>
 
-            <!-- Espace membre (si connecté) -->
-            <?php if (is_user_logged_in()) : ?>
+            <?php if ($show_member_button) : ?>
                 <a
                     href="<?php echo esc_url($member_link); ?>"
                     class="btn btn--secondary btn--sm site-header__member-btn"
@@ -90,27 +90,25 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
             <?php endif; ?>
         </div>
 
-        <!-- Menu burger (mobile) -->
         <button
             class="site-header__burger"
             type="button"
             x-ref="burger"
             x-on:click="mobileMenuOpen = !mobileMenuOpen"
+            aria-expanded="false"
             x-bind:aria-expanded="mobileMenuOpen.toString()"
             aria-controls="mobile-menu"
-            aria-label="<?php esc_attr_e('Menu', 'lemur'); ?>"
+            aria-label="<?php esc_attr_e('Ouvrir le menu', 'lemur'); ?>"
+            x-bind:aria-label="mobileMenuOpen ? '<?php echo esc_js(__('Fermer le menu', 'lemur')); ?>' : '<?php echo esc_js(__('Ouvrir le menu', 'lemur')); ?>'"
         >
-            <span class="burger-line" aria-hidden="true"></span>
-            <span class="burger-line" aria-hidden="true"></span>
-            <span class="burger-line" aria-hidden="true"></span>
+            <?php lemur_the_ui_icon('menu', ['width' => 24, 'height' => 24, 'class' => 'site-header__burger-open']); ?>
+            <?php lemur_the_ui_icon('x', ['width' => 24, 'height' => 24, 'class' => 'site-header__burger-close']); ?>
         </button>
     </div>
 
-    <!-- Menu mobile -->
     <div
         id="mobile-menu"
         class="site-header__mobile-menu"
-        x-ref="mobileMenu"
         x-show="mobileMenuOpen"
         x-transition:enter="mobile-menu-enter"
         x-transition:enter-start="mobile-menu-enter-start"
@@ -119,9 +117,6 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
         x-transition:leave-start="mobile-menu-leave-start"
         x-transition:leave-end="mobile-menu-leave-end"
         x-cloak
-        role="dialog"
-        aria-modal="true"
-        aria-label="<?php esc_attr_e('Menu de navigation', 'lemur'); ?>"
     >
         <nav aria-label="<?php esc_attr_e('Menu mobile', 'lemur'); ?>">
             <?php
@@ -135,16 +130,22 @@ $member_link = $member_page ? get_permalink($member_page) : home_url('/espace-me
             ?>
         </nav>
 
-        <!-- Lien espace membre en mobile -->
-        <?php if (is_user_logged_in()) : ?>
-            <div class="mobile-nav-member">
+        <div class="mobile-nav-actions">
+            <?php
+            get_template_part('templates/parts/components/adhesion-button', null, [
+                'class' => 'btn btn--primary btn--block',
+                'short' => true,
+            ]);
+            ?>
+
+            <?php if ($show_member_button) : ?>
                 <a
                     href="<?php echo esc_url($member_link); ?>"
                     class="btn btn--secondary btn--block"
                 >
                     <?php esc_html_e('Espace membre', 'lemur'); ?>
                 </a>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+        </div>
     </div>
 </header>

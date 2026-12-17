@@ -1,0 +1,514 @@
+/**
+ * Home: schedules, gyms and activities
+ *
+ * @package Lemur
+ */
+
+.grimper-grid {
+  display: grid;
+  gap: var(--spacing-6) var(--grid-gap);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.gym-card {
+  --gym-schedule-columns: minmax(0, 1fr) minmax(8rem, 0.9fr) minmax(0, 1.35fr);
+
+  container: gym-schedule / inline-size;
+  min-width: 0;
+
+  @media (min-width: 1024px) {
+    grid-column: span 8;
+
+    & + & {
+      grid-column: span 4;
+    }
+  }
+}
+
+.gym-card__header {
+  margin-bottom: var(--spacing-5);
+}
+
+.gym-card__title {
+  margin: 0;
+  font-size: var(--fontSize-xl);
+}
+
+.gym-card__address {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+
+  svg {
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--color-primary-600);
+  }
+}
+
+.gym-board {
+  margin-block-end: var(--spacing-8);
+
+  @container gym-schedule (min-width: 31rem) {
+    margin-block-end: var(--spacing-10);
+  }
+}
+
+.gym-board:last-child {
+  margin-block-end: 0;
+}
+
+.gym-board__title,
+.gym-card__section-title {
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--fontSize-base);
+  font-weight: var(--fontWeight-semibold);
+}
+
+.gym-upcoming__body {
+  min-block-size: 15.75rem;
+
+  @media (min-width: 768px) {
+    min-block-size: 11rem;
+  }
+}
+
+.gym-upcoming__fallback {
+  margin: 0;
+  padding-block: var(--spacing-2);
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+}
+
+.gym-upcoming__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gym-upcoming__slot,
+.gym-schedule__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
+  padding-block: var(--spacing-2);
+  border-top: 1px solid var(--color-border-default);
+
+  @container gym-schedule (min-width: 31rem) {
+    grid-template-columns: var(--gym-schedule-columns);
+    gap: var(--spacing-4);
+  }
+}
+
+.gym-upcoming__day {
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.gym-upcoming__hours {
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  @container gym-schedule (min-width: 31rem) {
+    text-align: left;
+  }
+}
+
+.gym-upcoming__details {
+  --gym-status-icon-size: 0.875rem;
+
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--spacing-1);
+  align-content: start;
+
+  @container gym-schedule (min-width: 31rem) {
+    grid-column: 3;
+  }
+}
+
+.gym-upcoming__status {
+  display: grid;
+  grid-template-columns: var(--gym-status-icon-size) minmax(0, 1fr);
+  gap: var(--spacing-2);
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+
+  &[data-status='complete'] {
+    color: var(--color-success-700);
+    font-weight: var(--fontWeight-semibold);
+  }
+}
+
+.gym-upcoming__marker {
+  font: 600 0.875rem / 1.5 system-ui, sans-serif;
+  text-align: center;
+  color: var(--color-neutral-500);
+
+  &::before {
+    content: "–";
+  }
+
+  [data-status='complete'] > & {
+    color: inherit;
+    &::before { content: "✓"; }
+  }
+
+  [data-status='partial'] > & {
+    color: var(--color-success-700);
+    &::before { content: "◷"; }
+  }
+}
+
+.gym-upcoming__coverage {
+  padding-inline-start: calc(var(--gym-status-icon-size) + var(--spacing-2));
+  color: var(--color-text-primary);
+  font-size: var(--fontSize-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-upcoming__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-2);
+}
+
+.gym-upcoming__tags--activity {
+  padding-inline-start: calc(var(--gym-status-icon-size) + var(--spacing-2));
+}
+
+.gym-upcoming__tag {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--fontSize-xs);
+  line-height: 1.4;
+
+  &[data-tag='progression'] {
+    background: #e2f1ed;
+    color: #11625a;
+  }
+
+  &[data-tag='caf'] {
+    background: #fff1df;
+    color: #854009;
+  }
+
+  &[data-tag='closed'] {
+    border-color: var(--color-neutral-300);
+    background: var(--color-neutral-50);
+    color: var(--color-neutral-600);
+  }
+}
+
+.gym-upcoming__closure-reason {
+  min-inline-size: 0;
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.gym-board__footer {
+  display: grid;
+  justify-items: start;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  font-size: var(--fontSize-sm);
+
+  p {
+    margin: 0;
+    color: var(--color-text-body);
+  }
+
+  @container gym-schedule (min-width: 31rem) {
+    grid-template-columns: var(--gym-schedule-columns);
+    column-gap: var(--spacing-4);
+
+    p {
+      grid-column: 1 / 3;
+    }
+
+    .gym-board__link {
+      grid-column: 3;
+    }
+  }
+}
+
+.gym-upcoming + .gym-board__footer {
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.gym-board__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-weight: var(--fontWeight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.gym-schedule {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--fontSize-sm);
+}
+
+.gym-schedule__row {
+  dt {
+    color: var(--color-text-primary);
+    font-weight: var(--fontWeight-semibold);
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.gym-schedule__note {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+
+  @container gym-schedule (min-width: 31rem) {
+    grid-column: 3;
+  }
+}
+
+.gym-list {
+  margin: var(--spacing-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gym-list__item {
+  padding-block: var(--spacing-3);
+  border-bottom: 1px solid var(--color-border-default);
+
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  strong {
+    display: block;
+    color: var(--color-text-primary);
+  }
+}
+
+.gym-list__info {
+  display: block;
+  margin-top: var(--spacing-1);
+  font-size: var(--fontSize-sm);
+  color: var(--color-text-muted);
+}
+
+.wall-gallery {
+  margin-block-start: clamp(var(--spacing-10), 5vw, var(--spacing-16));
+  min-width: 0;
+}
+
+.wall-gallery__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-block-end: var(--spacing-4);
+}
+
+.wall-gallery__header:not(:has(.wall-gallery__title, [data-wall-controls]:not([hidden]))) {
+  display: none;
+}
+
+.wall-gallery__title {
+  margin: 0;
+  font-size: clamp(var(--fontSize-xl), 2vw, var(--fontSize-2xl));
+}
+
+.wall-gallery__controls:not([hidden]) {
+  display: flex;
+  gap: var(--spacing-2);
+  margin-inline-start: auto;
+}
+
+.wall-gallery__button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-full);
+  color: var(--color-primary-600);
+  background-color: var(--color-bg-primary);
+  cursor: pointer;
+
+  &:hover:not([aria-disabled="true"]) {
+    border-color: currentColor;
+  }
+
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.wall-gallery__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 85%;
+  gap: clamp(var(--spacing-2), 1vw, var(--spacing-4));
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
+  &:has(> :only-child) {
+    grid-auto-columns: 100%;
+  }
+
+  @media (min-width: 640px) {
+    grid-auto-columns: 47%;
+  }
+
+  @media (min-width: 1024px) {
+    grid-auto-columns: 31%;
+  }
+}
+
+.wall-gallery__track[data-draggable],
+.wall-gallery__track[data-draggable] .wall-gallery__photo {
+  cursor: grab;
+}
+
+.wall-gallery__track[data-dragging],
+.wall-gallery__track[data-dragging] .wall-gallery__photo {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.wall-gallery__track:is([data-dragging], [data-settling]) {
+  scroll-snap-type: none;
+}
+
+.wall-gallery__slide {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.wall-gallery__photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  max-block-size: 30rem;
+  overflow: hidden;
+  background-color: var(--color-bg-secondary);
+  cursor: zoom-in;
+  user-select: none;
+
+  &:focus-visible {
+    outline-offset: -4px;
+    z-index: 1;
+  }
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  & img.lazy-fade {
+    opacity: 1;
+    transition: none;
+    animation: none;
+  }
+}
+
+.activities-grid {
+  display: grid;
+  gap: var(--grid-gap);
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.activity-card {
+  overflow: hidden;
+  border-radius: var(--borderRadius-lg);
+  background-color: var(--color-bg-primary);
+}
+
+.activity-card__photo {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background-color: var(--color-bg-secondary);
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.activity-card__body {
+  padding: var(--spacing-5) var(--spacing-6) var(--spacing-6);
+}
+
+.activity-card__icon {
+  display: block;
+  margin-bottom: var(--spacing-4);
+  color: var(--color-primary-600);
+}
+
+.activity-card__title {
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--fontSize-lg);
+}
+
+.activity-card__description {
+  margin: 0;
+  font-size: var(--fontSize-sm);
+  color: var(--color-text-body);
+}

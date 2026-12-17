@@ -235,7 +235,7 @@
 .transport-badge--tram .transport-badge__line[data-line="T3b"],
 .transport-badge--tram .transport-badge__line[data-line="3b"] {
     background-color: #00a95c;
-    color: #fff;
+    color: #1d1d1b;
 }
 
 .transport-badge--tram .transport-badge__line[data-line="T4"],
@@ -293,7 +293,7 @@
 
 .transport-badge--rer .transport-badge__line[data-line="D"] {
     background-color: #00a95c;
-    color: #fff;
+    color: #1d1d1b;
 }
 
 .transport-badge--rer .transport-badge__line[data-line="E"] {

@@ -1,0 +1,50 @@
+/**
+ * Page builder: Text + Image
+ *
+ * @package Lemur
+ */
+
+.block-text-image__container {
+  display: grid;
+  gap: var(--spacing-8) var(--grid-gap);
+  align-items: center;
+}
+
+.block-text-image--has-image .block-text-image__container {
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.block-text-image--image_left .block-text-image__image {
+  @media (min-width: 768px) {
+    order: -1;
+  }
+}
+
+.block-text-image__content {
+  max-width: 68ch;
+}
+
+.block-text-image__text > :last-child {
+  margin-bottom: 0;
+}
+
+.block-text-image__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--borderRadius-2xl);
+}
+
+.block-text-image__image {
+  margin: 0;
+}
+
+.block-text-image__caption {
+  margin-top: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: var(--fontSize-sm);
+}

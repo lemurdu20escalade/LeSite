@@ -1,0 +1,277 @@
+/**
+ * Grimper: the photo, practical information and text share the same columns,
+ * regardless of which page builder block contains them.
+ */
+
+.site-main--grimper {
+  --grimper-section-space: clamp(var(--spacing-8), 4.5vw, var(--spacing-16));
+  --grimper-related-edge: calc(clamp(var(--spacing-8), 4vw, var(--spacing-12)) / 2);
+  --grimper-content-gap: var(--spacing-5);
+  --grimper-halves: repeat(2, minmax(0, 1fr));
+  --grimper-thirds: repeat(3, minmax(0, 1fr));
+  --grimper-narrow-hours: minmax(0, 1.4fr) minmax(0, 1fr);
+
+  > :is(
+    .block-features,
+    .block-text-image,
+    .block-locations,
+    .block-levels,
+    .block-equipment,
+    .block-gallery,
+    .block-contact,
+    .cta-band
+  ) {
+    --section-space: var(--grimper-section-space);
+  }
+
+  > .block-hero--with-photo,
+  > .block-hero--with-photo + .block-features {
+    padding-block: var(--grimper-section-space);
+  }
+
+  /* These pairs share a surface. Split the gap at their common edge. */
+  > .block-locations:has(+ .block-text-image:not(:is([style], .block-text-image--progression))),
+  > .block-locations:has(+ .grimper-resource-group),
+  > #avec-les-enfants:not([style]):has(+ .block-text-image:not([style])),
+  > .block-gallery:has(+ .block-contact:not([style])) {
+    padding-block-end: var(--grimper-related-edge);
+  }
+
+  > .block-locations + .block-text-image:not(:is([style], .block-text-image--progression)),
+  > .block-locations + .grimper-resource-group,
+  > #avec-les-enfants:not([style]) + .block-text-image:not([style]),
+  > .grimper-resource-group + .block-contact:not([style]),
+  > .block-gallery + .block-contact:not([style]) {
+    padding-block-start: var(--grimper-related-edge);
+  }
+
+  > .block-hero--with-photo + .block-features .block-features__header,
+  > .block-levels .block-levels__header,
+  > :is(.block-text-image, .block-locations, .block-equipment, .block-gallery, .block-contact) :is(
+    .block-text-image__title,
+    .block-locations__title,
+    .block-equipment__title,
+    .block-gallery__title,
+    .block-contact__title
+  ) {
+    margin-bottom: var(--grimper-content-gap);
+  }
+
+  > .block-hero--with-photo + .block-features .block-features__title {
+    margin-bottom: 0;
+  }
+
+  > .block-levels .block-levels__title {
+    margin-bottom: var(--spacing-2);
+  }
+
+  :is(
+    .block-text-image__container,
+    .opening-hours,
+    .locations-grid,
+    .levels-grid,
+    .equipment-columns,
+    .block-gallery__grid,
+    .block-contact__info:only-child,
+    .cta-band__inner
+  ) {
+    row-gap: var(--grimper-content-gap);
+  }
+
+  > .block-text-image--progression {
+    .block-text-image__content {
+      gap: var(--grimper-content-gap);
+    }
+
+    .block-text-image__title {
+      margin: 0;
+    }
+  }
+
+  .block-locations__shared-type {
+    margin: 0 0 var(--spacing-3);
+    color: var(--color-text-body);
+    font-size: var(--fontSize-sm);
+  }
+
+  .grimper-resource-group + .grimper-resource-group {
+    margin-block-start: var(--grimper-section-space);
+  }
+
+  .grimper-resource-group:has(+ :is(.block-levels, .block-contact)) {
+    padding-block-end: clamp(var(--spacing-6), 3vw, var(--spacing-10));
+  }
+
+  .grimper-resource-group__title {
+    margin: 0 0 var(--spacing-4);
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    line-height: 1.2;
+  }
+
+  .grimper-resource-group__grid {
+    display: grid;
+    align-items: start;
+    gap: var(--grimper-content-gap) var(--grid-gap);
+
+    @media (min-width: 768px) {
+      grid-template-columns: var(--grimper-halves);
+    }
+  }
+
+  .grimper-resource {
+    min-width: 0;
+    scroll-margin-block-start: var(--spacing-24);
+  }
+
+  .grimper-resource__title {
+    margin: 0 0 var(--spacing-2);
+    font-size: var(--fontSize-lg);
+    line-height: 1.3;
+  }
+
+  #recette-pour-une-sortie .block-text-image__text {
+    > ol {
+      margin-block-start: var(--spacing-4);
+      padding-inline-start: var(--spacing-6);
+      list-style: decimal outside;
+
+      > li + li {
+        margin-block-start: var(--spacing-3);
+      }
+
+      > li::marker {
+        color: var(--color-primary-700);
+        font-weight: var(--fontWeight-semibold);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    > ol + p {
+      margin-block-start: var(--spacing-4);
+      padding-inline-start: var(--spacing-6);
+    }
+  }
+
+  .opening-hours__slot dd {
+    color: var(--color-text-body);
+    font-weight: var(--fontWeight-normal);
+  }
+
+  .gym-upcoming {
+    margin-block-end: clamp(var(--spacing-8), 4vw, var(--spacing-12));
+  }
+
+  .opening-hours__slots {
+    max-width: none;
+  }
+
+  .gym-upcoming__slot,
+  .opening-hours__slot {
+    grid-template-columns: var(--grimper-narrow-hours);
+    column-gap: var(--spacing-3);
+  }
+
+  .gym-upcoming__hours {
+    text-align: left;
+  }
+
+  .locations-grid,
+  .equipment-columns,
+  .block-contact__info:only-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (max-width: 899px) {
+    > .block-hero--with-photo + .block-features .block-features__grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--grimper-content-gap);
+    }
+  }
+
+  @media (min-width: 768px) {
+    > .block-hero--with-photo > .container,
+    > .block-text-image--has-image > .block-text-image__container,
+    .opening-hours,
+    .locations-grid,
+    .equipment-columns,
+    .block-gallery__grid--2 {
+      grid-template-columns: var(--grimper-halves);
+    }
+
+    > .block-hero--with-photo > .container > :is(.block-hero__copy, .block-hero__figure),
+    .opening-hours > :is(.opening-hours__slots, .opening-hours__notes) {
+      grid-column: auto;
+    }
+
+    .opening-hours__slot {
+      grid-template-columns: var(--grimper-halves);
+      column-gap: var(--grid-gap);
+    }
+
+    .gym-upcoming__slot {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: var(--grid-gap);
+    }
+
+    .gym-upcoming__details {
+      grid-column: 3 / -1;
+    }
+
+    > .block-text-image--has-image > .block-text-image__container {
+      align-items: start;
+    }
+
+    .block-contact__info:only-child {
+      grid-template-columns: var(--grimper-halves);
+    }
+
+    > .block-hero--with-photo + .block-features .block-features__grid:has(> .block-features__item:nth-child(3):last-child) {
+      grid-template-columns: var(--grimper-halves);
+      gap: var(--grimper-content-gap) var(--grid-gap);
+
+      > .block-features__item:first-child {
+        grid-row: span 2;
+      }
+    }
+  }
+
+  @media (min-width: 900px) {
+    > .block-text-image:not(:is(
+      .block-text-image--has-image,
+      .block-text-image--progression,
+      :has(.opening-hours)
+    )) .block-text-image__content,
+    > .block-text-image--progression:not(.block-text-image--has-image) .block-text-image__content,
+    .cta-band__inner {
+      grid-template-columns: var(--grimper-halves);
+      column-gap: var(--grid-gap);
+    }
+
+    > .block-text-image:not(:is(
+      .block-text-image--has-image,
+      .block-text-image--progression,
+      :has(.opening-hours)
+    )) .block-text-image__content > :is(.block-text-image__title, .block-text-image__text) {
+      grid-column: auto;
+    }
+
+    .cta-band__inner {
+      display: grid;
+      align-items: center;
+      justify-items: start;
+    }
+
+    > .block-hero--with-photo + .block-features .block-features__grid,
+    .levels-grid,
+    .block-contact__info:only-child {
+      grid-template-columns: var(--grimper-thirds);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .equipment-list__item {
+      grid-template-columns: var(--grimper-halves);
+      column-gap: var(--grid-gap);
+    }
+  }
+}

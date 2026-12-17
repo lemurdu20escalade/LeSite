@@ -1,8 +1,6 @@
 <?php
 /**
- * Tasks REST Endpoint
- *
- * Provides REST API for task management (Kanban).
+ * REST API of the member-area task board
  *
  * @package Lemur\Rest
  */
@@ -14,30 +12,17 @@ namespace Lemur\Rest;
 use Lemur\CustomPostTypes\Tasks;
 use Lemur\MemberArea\Access\Capabilities;
 
-/**
- * Tasks REST endpoint
- */
 class TasksEndpoint
 {
-    /**
-     * REST namespace
-     */
     public const NAMESPACE = 'lemur/v1';
 
-    /**
-     * Initialize the endpoint
-     */
     public static function init(): void
     {
         add_action('rest_api_init', [self::class, 'registerRoutes'], 10);
     }
 
-    /**
-     * Register REST routes
-     */
     public static function registerRoutes(): void
     {
-        // PATCH /lemur/v1/tasks/{id} - Update task status
         register_rest_route(self::NAMESPACE, '/tasks/(?P<id>\d+)', [
             'methods'             => 'PATCH',
             'callback'            => [self::class, 'updateTask'],
@@ -51,12 +36,12 @@ class TasksEndpoint
                 'status' => [
                     'type'              => 'string',
                     'sanitize_callback' => 'sanitize_text_field',
+                    'validate_callback' => 'rest_validate_request_arg',
                     'enum'              => [Tasks::STATUS_TODO, Tasks::STATUS_IN_PROGRESS, Tasks::STATUS_DONE],
                 ],
             ],
         ]);
 
-        // PATCH /lemur/v1/tasks/{id}/checklist - Update checklist
         register_rest_route(self::NAMESPACE, '/tasks/(?P<id>\d+)/checklist', [
             'methods'             => 'PATCH',
             'callback'            => [self::class, 'updateChecklist'],
@@ -82,7 +67,6 @@ class TasksEndpoint
             ],
         ]);
 
-        // GET /lemur/v1/tasks - List tasks
         register_rest_route(self::NAMESPACE, '/tasks', [
             'methods'             => 'GET',
             'callback'            => [self::class, 'getTasks'],
@@ -100,26 +84,17 @@ class TasksEndpoint
         ]);
     }
 
-    /**
-     * Check if user can view tasks
-     */
     public static function canViewTasks(): bool
     {
         return Capabilities::canAccessMemberArea();
     }
 
-    /**
-     * Check if user can edit tasks
-     */
     public static function canEditTasks(): bool
     {
         return Capabilities::canEditTodos();
     }
 
     /**
-     * REST handler: Update task
-     *
-     * @param \WP_REST_Request $request REST request
      * @return \WP_REST_Response|\WP_Error
      */
     public static function updateTask(\WP_REST_Request $request)
@@ -127,7 +102,6 @@ class TasksEndpoint
         $task_id = $request->get_param('id');
         $status = $request->get_param('status');
 
-        // Verify task exists and is correct post type
         $task = get_post($task_id);
 
         if ($task === null || $task->post_type !== Tasks::POST_TYPE) {
@@ -138,7 +112,6 @@ class TasksEndpoint
             );
         }
 
-        // Update status if provided
         if ($status !== null) {
             if (!function_exists('carbon_set_post_meta')) {
                 return new \WP_Error(
@@ -160,9 +133,6 @@ class TasksEndpoint
     }
 
     /**
-     * REST handler: Update checklist
-     *
-     * @param \WP_REST_Request $request REST request
      * @return \WP_REST_Response|\WP_Error
      */
     public static function updateChecklist(\WP_REST_Request $request)
@@ -170,7 +140,6 @@ class TasksEndpoint
         $task_id = $request->get_param('id');
         $checklist = $request->get_param('checklist');
 
-        // Verify task exists and is correct post type
         $task = get_post($task_id);
 
         if ($task === null || $task->post_type !== Tasks::POST_TYPE) {
@@ -189,7 +158,6 @@ class TasksEndpoint
             );
         }
 
-        // Format checklist for Carbon Fields
         $formatted_checklist = [];
         foreach ($checklist as $item) {
             $formatted_checklist[] = [
@@ -208,12 +176,6 @@ class TasksEndpoint
         ], 200);
     }
 
-    /**
-     * REST handler: Get tasks
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
     public static function getTasks(\WP_REST_Request $request): \WP_REST_Response
     {
         $season = $request->get_param('season') ?: Tasks::getCurrentSeason();
@@ -251,9 +213,6 @@ class TasksEndpoint
     }
 
     /**
-     * Format task for API response
-     *
-     * @param \WP_Post $task Task post
      * @return array<string, mixed>
      */
     private static function formatTaskForApi(\WP_Post $task): array
@@ -314,29 +273,19 @@ class TasksEndpoint
     }
 
     /**
-     * Obfuscate user ID to prevent enumeration
-     *
-     * @param int $user_id WordPress user ID
-     * @return string Obfuscated ID (12 chars)
+     * Stable per user without revealing the WordPress ID, which would allow enumeration.
      */
     private static function obfuscateUserId(int $user_id): string
     {
-        $salt = defined('NONCE_SALT') ? NONCE_SALT : 'lemur_default_salt';
-
-        return substr(hash('sha256', 'task_user_' . $salt . $user_id), 0, 12);
+        return substr(hash('sha256', 'task_user_' . wp_salt('nonce') . $user_id), 0, 12);
     }
 
     /**
-     * Get privacy-safe avatar URL (no email hash exposure)
-     *
-     * Uses UI Avatars service with initials only - no personal data exposed.
-     *
-     * @param string $name Display name for initials
-     * @return string Avatar URL
+     * Gravatar would publish a hash of the email address; UI Avatars only
+     * receives the initials.
      */
     private static function getPrivacySafeAvatar(string $name): string
     {
-        // Extract initials (first letter of first two words)
         $parts = explode(' ', trim($name));
         $initials = mb_substr($parts[0], 0, 1);
         if (isset($parts[1])) {
@@ -345,7 +294,6 @@ class TasksEndpoint
 
         $initials = urlencode(strtoupper($initials));
 
-        // UI Avatars - generates avatars from initials, no personal data
         return sprintf(
             'https://ui-avatars.com/api/?name=%s&size=32&background=4a7c59&color=ffffff&bold=true',
             $initials

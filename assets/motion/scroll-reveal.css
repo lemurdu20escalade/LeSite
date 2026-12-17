@@ -1,0 +1,32 @@
+/* The activity photos have their own entrance. */
+.activities-grid .activity-card__photo img.lazy-fade {
+    opacity: var(--lemur-activity-photo-opacity, 1);
+    transition: none;
+    animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-lemur-reveal-pending] {
+        --lemur-reveal-distance: 6px;
+        opacity: .82;
+        transform: translateY(var(--lemur-reveal-distance));
+    }
+
+    [data-lemur-reveal-pending="photo"] {
+        --lemur-activity-photo-opacity: .76;
+        opacity: var(--lemur-activity-photo-opacity);
+        transform: none;
+    }
+
+    [data-lemur-reveal-pending]:focus-within,
+    [data-lemur-reveal-pending]:target {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+    [data-lemur-reveal-pending] {
+        --lemur-reveal-distance: 4px;
+    }
+}

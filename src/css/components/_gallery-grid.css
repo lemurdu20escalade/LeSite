@@ -12,23 +12,19 @@
 
 .gallery-grid {
   display: grid;
-  gap: var(--spacing-4);
-  grid-template-columns: repeat(2, 1fr);
+  gap: var(--grid-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (min-width: 640px) {
   .gallery-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .gallery-grid--3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .gallery-grid--4 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -104,43 +100,4 @@
   .gallery-grid__item::before {
     transition: none;
   }
-}
-
-/* ==========================================================================
-   GLightbox Customization
-   ========================================================================== */
-
-.goverlay {
-  background: rgb(0 0 0 / 0.95) !important;
-}
-
-.glightbox-clean .gslide-title {
-  font-family: var(--fontFamily-sans);
-  color: var(--color-white);
-  font-weight: var(--fontWeight-medium);
-}
-
-.glightbox-clean .gnext,
-.glightbox-clean .gprev {
-  background: rgb(255 255 255 / 0.1);
-  border-radius: var(--borderRadius-full);
-}
-
-.glightbox-clean .gnext:hover,
-.glightbox-clean .gprev:hover {
-  background: rgb(255 255 255 / 0.2);
-}
-
-.glightbox-clean .gclose {
-  background: rgb(255 255 255 / 0.1);
-  border-radius: var(--borderRadius-full);
-}
-
-.glightbox-clean .gclose:hover {
-  background: rgb(255 255 255 / 0.2);
-}
-
-/* Counter styling */
-.glightbox-clean .gslide-outer .gslide-image img {
-  border-radius: var(--borderRadius-md);
 }

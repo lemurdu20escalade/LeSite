@@ -16,50 +16,30 @@ use Carbon_Fields\Field;
 use Lemur\CustomPostTypes\Traits\HasDefaultTerms;
 use Lemur\CustomPostTypes\Traits\HasOrderField;
 
-/**
- * FAQ CPT with taxonomy and custom fields
- */
 class FAQ
 {
     use HasDefaultTerms;
     use HasOrderField;
-    /**
-     * Post type slug
-     */
     public const POST_TYPE = 'faq';
 
-    /**
-     * Taxonomy slug
-     */
     public const TAXONOMY = 'categorie-faq';
 
-    /**
-     * Field keys
-     */
     public const FIELD_ANSWER = 'faq_answer';
     public const FIELD_ORDER = 'faq_order';
 
-    /**
-     * Initialize the FAQ CPT
-     */
     public static function init(): void
     {
         add_action('init', [self::class, 'register']);
         add_action('init', [self::class, 'registerTaxonomy']);
         add_action('carbon_fields_register_fields', [self::class, 'registerFields']);
 
-        // Admin columns
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [self::class, 'addAdminColumns']);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [self::class, 'renderAdminColumns'], 10, 2);
         add_filter('manage_edit-' . self::POST_TYPE . '_sortable_columns', [self::class, 'sortableColumns']);
 
-        // Default ordering
         add_action('pre_get_posts', [self::class, 'defaultOrdering']);
     }
 
-    /**
-     * Register the post type
-     */
     public static function register(): void
     {
         $labels = [
@@ -97,9 +77,6 @@ class FAQ
         register_post_type(self::POST_TYPE, $args);
     }
 
-    /**
-     * Register the FAQ category taxonomy
-     */
     public static function registerTaxonomy(): void
     {
         $labels = [
@@ -127,13 +104,9 @@ class FAQ
 
         register_taxonomy(self::TAXONOMY, [self::POST_TYPE], $args);
 
-        // Add default terms
         self::insertDefaultTerms();
     }
 
-    /**
-     * Insert default taxonomy terms
-     */
     private static function insertDefaultTerms(): void
     {
         self::insertTermsOnce(self::TAXONOMY, [
@@ -145,9 +118,6 @@ class FAQ
         ]);
     }
 
-    /**
-     * Register Carbon Fields for FAQ
-     */
     public static function registerFields(): void
     {
         Container::make('post_meta', __('Réponse', 'lemur'))
@@ -164,8 +134,6 @@ class FAQ
     }
 
     /**
-     * Add custom admin columns
-     *
      * @param array<string, string> $columns Existing columns
      * @return array<string, string>
      */
@@ -184,12 +152,6 @@ class FAQ
         return $new_columns;
     }
 
-    /**
-     * Render custom admin columns
-     *
-     * @param string $column  Column key
-     * @param int    $post_id Post ID
-     */
     public static function renderAdminColumns(string $column, int $post_id): void
     {
         if ($column === 'faq_order') {
@@ -199,8 +161,6 @@ class FAQ
     }
 
     /**
-     * Make columns sortable
-     *
      * @param array<string, string> $columns Sortable columns
      * @return array<string, string>
      */
@@ -210,11 +170,6 @@ class FAQ
         return $columns;
     }
 
-    /**
-     * Set default ordering in admin
-     *
-     * @param \WP_Query $query The query object
-     */
     public static function defaultOrdering(\WP_Query $query): void
     {
         if (!is_admin() || !$query->is_main_query()) {
@@ -230,7 +185,6 @@ class FAQ
         // Carbon Fields stores meta with underscore prefix
         $meta_key = '_' . self::FIELD_ORDER;
 
-        // Sort by order if requested
         if ($orderby === 'faq_order') {
             $query->set('meta_key', $meta_key);
             $query->set('orderby', 'meta_value_num');
@@ -243,12 +197,6 @@ class FAQ
         }
     }
 
-    /**
-     * Get FAQ answer
-     *
-     * @param int $post_id FAQ post ID
-     * @return string
-     */
     public static function getAnswer(int $post_id): string
     {
         return carbon_get_post_meta($post_id, self::FIELD_ANSWER) ?: '';

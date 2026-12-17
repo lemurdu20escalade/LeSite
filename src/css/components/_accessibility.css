@@ -1,5 +1,5 @@
 /**
- * Accessibility Styles - WCAG 2.1 AA Compliance
+ * Accessibility Styles
  *
  * @package Lemur
  */
@@ -45,7 +45,7 @@
   top: 0;
   left: 0;
   padding: 0.75rem 1rem;
-  background: var(--color-primary-600, #16a34a);
+  background: var(--color-primary-600);
   color: white;
   text-decoration: none;
   font-weight: 600;
@@ -58,27 +58,17 @@
 .skip-link:focus,
 .skip-link:focus-visible {
   transform: translateY(0);
-  outline: 3px solid var(--color-primary-300, #86efac);
+  outline: 3px solid var(--color-primary-300);
   outline-offset: 2px;
 }
 
 /* ============================
    Keyboard navigation mode
    ============================ */
-body.keyboard-navigation *:focus {
-  outline: 3px solid var(--color-primary, #2563eb);
-  outline-offset: 2px;
-}
-
-body:not(.keyboard-navigation) *:focus {
-  outline: none;
-}
-
-/* ============================
-   Focus visible (modern browsers)
-   ============================ */
+/* One focus ring for the whole theme. It relies on :focus-visible alone so it
+   still shows when JavaScript has not run. */
 :focus-visible {
-  outline: 3px solid var(--color-primary, #2563eb);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -91,45 +81,36 @@ textarea:focus:not(:focus-visible) {
   outline: none;
 }
 
-/* Enhanced focus for interactive elements */
-.btn:focus-visible,
-.card:focus-visible,
-.nav-link:focus-visible {
-  outline: 3px solid var(--color-primary, #2563eb);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
-}
-
 /* Focus in forms */
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: none;
-  border-color: var(--color-primary, #2563eb);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+  border-color: var(--color-focus);
 }
 
 /* Focus ring utility */
 .focus-ring:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--color-primary, #2563eb);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* ============================
    High contrast text
    ============================ */
 .text-high-contrast {
-  color: var(--color-neutral-900, #111827);
+  color: var(--color-neutral-900);
 }
 
 .link-high-contrast {
-  color: var(--color-primary-dark, #1d4ed8);
+  color: var(--color-primary-700);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .link-high-contrast:hover {
-  color: var(--color-primary-darker, #1e40af);
+  color: var(--color-primary-800);
 }
 
 /* ============================
@@ -229,48 +210,15 @@ li a,
 }
 
 /* ============================
-   Images accessibility
-   ============================ */
-/* Highlight images without alt (dev only) */
-img:not([alt]) {
-  outline: 3px solid red !important;
-}
-
-/* ============================
-   ARIA live regions
-   ============================ */
-[aria-live="polite"],
-[aria-live="assertive"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* ============================
    Color contrast helpers
    ============================ */
 /* Ensure minimum 4.5:1 contrast ratio for text */
 .contrast-safe {
-  color: #1f2937; /* gray-800 - safe on white */
-  background-color: #ffffff;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
 }
 
 .contrast-safe-inverse {
-  color: #ffffff;
-  background-color: #1f2937;
-}
-
-/* ============================
-   Landmark roles visual hints (dev)
-   ============================ */
-@media (prefers-color-scheme: dark) {
-  body.keyboard-navigation *:focus {
-    outline-color: var(--color-primary-light, #60a5fa);
-  }
+  color: var(--color-text-inverse);
+  background-color: var(--color-bg-inverse);
 }

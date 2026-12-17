@@ -1,0 +1,61 @@
+/**
+ * Page builder: Contact info
+ *
+ * @package Lemur
+ */
+
+.block-contact__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-8) var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.block-contact__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+
+.block-contact__item + .block-contact__item {
+  margin-top: var(--spacing-6);
+}
+
+.block-contact__icon {
+  flex-shrink: 0;
+  color: var(--color-primary-600);
+}
+
+.block-contact__item-title {
+  font-size: var(--fontSize-xs);
+  font-weight: var(--fontWeight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: var(--spacing-1);
+}
+
+.block-contact__item-content a {
+  color: var(--color-text-primary);
+}
+
+.block-contact__item-content a:hover {
+  color: var(--color-primary-600);
+}
+
+.block-contact__hours-title {
+  font-size: var(--fontSize-lg);
+  margin-bottom: var(--spacing-4);
+}
+
+.block-contact__map {
+  margin-top: var(--spacing-8);
+}
+
+/* Lets the long e-mail button shrink and truncate instead of widening the page */
+.block-contact__item,
+.block-contact__item-content {
+  min-width: 0;
+}

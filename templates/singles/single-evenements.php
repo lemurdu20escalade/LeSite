@@ -15,18 +15,16 @@ get_header();
 
 $event_id = get_the_ID();
 $meta = Events::getEventMeta($event_id);
+$map_link = esc_url($meta['map_link'] ?: '');
 
-// Formatted data
 $formatted_date = lemur_format_event_date($event_id);
 $formatted_time = lemur_format_event_time($event_id);
 $difficulty_label = lemur_get_event_difficulty_label($event_id);
 
-// Status
 $is_past = lemur_event_is_past($event_id);
 $registrations_open = lemur_event_registrations_open($event_id);
 $remaining_spots = lemur_event_remaining_spots($event_id);
 
-// Event type
 $event_types = get_the_terms($event_id, Events::TAXONOMY);
 $type_name = ($event_types && !is_wp_error($event_types))
     ? $event_types[0]->name
@@ -35,30 +33,27 @@ $type_name = ($event_types && !is_wp_error($event_types))
 
 <main id="main-content" class="site-main">
     <article class="event-single<?php echo $is_past ? ' event-single--past' : ''; ?>">
-        <?php if (has_post_thumbnail()) : ?>
-            <div class="event-single__hero">
-                <?php the_post_thumbnail('lemur-hero', ['class' => 'event-single__hero-image']); ?>
-                <div class="event-single__hero-overlay"></div>
+        <header class="page-header">
+            <div class="container">
+                <p class="eyebrow"><?php echo esc_html($type_name); ?></p>
+                <h1 class="page-header__title"><?php the_title(); ?></h1>
+                <?php if ($is_past) : ?>
+                    <p class="event-single__status">
+                        <span class="pill"><?php esc_html_e('Terminé', 'lemur'); ?></span>
+                    </p>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
+        </header>
 
         <div class="container">
+            <?php if (has_post_thumbnail()) : ?>
+                <div class="event-single__hero">
+                    <?php the_post_thumbnail('lemur-hero', ['class' => 'event-single__hero-image']); ?>
+                </div>
+            <?php endif; ?>
+
             <div class="event-single__layout">
                 <div class="event-single__main">
-                    <div class="event-single__badges">
-                        <span class="event-type-badge">
-                            <?php echo esc_html($type_name); ?>
-                        </span>
-
-                        <?php if ($is_past) : ?>
-                            <span class="event-status-badge event-status-badge--past">
-                                <?php esc_html_e('Terminé', 'lemur'); ?>
-                            </span>
-                        <?php endif; ?>
-                    </div>
-
-                    <h1 class="event-single__title"><?php the_title(); ?></h1>
-
                     <?php if ($formatted_date || !empty($meta['location'])) : ?>
                         <div class="event-single__quick-info">
                             <?php if ($formatted_date) : ?>
@@ -123,7 +118,7 @@ $type_name = ($event_types && !is_wp_error($event_types))
                 </div>
 
                 <aside class="event-single__sidebar">
-                    <div class="event-sidebar-card">
+                    <div class="event-sidebar-card frame">
                         <h2 class="event-sidebar-card__title">
                             <?php esc_html_e('Informations', 'lemur'); ?>
                         </h2>
@@ -132,7 +127,7 @@ $type_name = ($event_types && !is_wp_error($event_types))
                             <?php if ($difficulty_label) : ?>
                                 <dt><?php esc_html_e('Niveau', 'lemur'); ?></dt>
                                 <dd>
-                                    <span class="difficulty-badge difficulty-badge--<?php echo esc_attr($meta['difficulty'] ?: 'all'); ?>">
+                                    <span class="pill">
                                         <?php echo esc_html($difficulty_label); ?>
                                     </span>
                                 </dd>
@@ -177,19 +172,19 @@ $type_name = ($event_types && !is_wp_error($event_types))
                                 </dd>
                             <?php endif; ?>
 
-                            <?php if (!empty($meta['address'])) : ?>
-                                <dt><?php esc_html_e('Adresse', 'lemur'); ?></dt>
+                            <?php if (!empty($meta['address']) || $map_link !== '') : ?>
+                                <dt><?php echo !empty($meta['address']) ? esc_html__('Adresse', 'lemur') : esc_html__('Carte', 'lemur'); ?></dt>
                                 <dd>
-                                    <?php echo esc_html($meta['address']); ?>
-                                    <?php if (!empty($meta['map_link'])) : ?>
+                                    <?php echo esc_html($meta['address'] ?: ''); ?>
+                                    <?php if ($map_link !== '') : ?>
                                         <a
-                                            href="<?php echo esc_url($meta['map_link']); ?>"
+                                            href="<?php echo $map_link; // Already escaped. ?>"
                                             class="map-link"
                                             target="_blank"
                                             rel="noopener"
                                         >
                                             <?php esc_html_e('Voir sur la carte', 'lemur'); ?>
-                                            <span class="sr-only"><?php esc_html_e('(nouvel onglet)', 'lemur'); ?></span>
+                                            <span class="sr-only"><?php esc_html_e('(ouvre dans un nouvel onglet)', 'lemur'); ?></span>
                                         </a>
                                     <?php endif; ?>
                                 </dd>
@@ -201,19 +196,19 @@ $type_name = ($event_types && !is_wp_error($event_types))
                                 <?php if ($registrations_open) : ?>
                                     <a
                                         href="<?php echo esc_url($meta['registration_link']); ?>"
-                                        class="btn btn--primary btn--lg btn--full"
+                                        class="btn btn--primary btn--lg btn--block"
                                         target="_blank"
                                         rel="noopener"
                                     >
                                         <?php esc_html_e('S\'inscrire', 'lemur'); ?>
-                                        <span class="sr-only"><?php esc_html_e('(nouvel onglet)', 'lemur'); ?></span>
+                                        <span class="sr-only"><?php esc_html_e('(ouvre dans un nouvel onglet)', 'lemur'); ?></span>
                                     </a>
                                 <?php elseif ($remaining_spots === 0) : ?>
-                                    <button class="btn btn--disabled btn--lg btn--full" disabled>
+                                    <button type="button" class="btn btn--secondary btn--lg btn--block" disabled>
                                         <?php esc_html_e('Complet', 'lemur'); ?>
                                     </button>
                                 <?php else : ?>
-                                    <button class="btn btn--disabled btn--lg btn--full" disabled>
+                                    <button type="button" class="btn btn--secondary btn--lg btn--block" disabled>
                                         <?php esc_html_e('Inscriptions fermées', 'lemur'); ?>
                                     </button>
                                 <?php endif; ?>
@@ -228,14 +223,13 @@ $type_name = ($event_types && !is_wp_error($event_types))
             </div>
 
             <?php
-            // Related events
             $related_events = lemur_get_related_events($event_id, 3);
 
             if (!empty($related_events)) :
             ?>
                 <section class="event-single__related">
                     <h2><?php esc_html_e('Autres événements', 'lemur'); ?></h2>
-                    <div class="events-grid events-grid--related">
+                    <div class="events-grid">
                         <?php
                         global $post;
                         foreach ($related_events as $event) :
@@ -250,8 +244,8 @@ $type_name = ($event_types && !is_wp_error($event_types))
             <?php endif; ?>
 
             <nav class="event-single__nav" aria-label="<?php esc_attr_e('Navigation événements', 'lemur'); ?>">
-                <a href="<?php echo esc_url(get_post_type_archive_link(Events::POST_TYPE)); ?>" class="btn btn--outline">
-                    <?php lemur_the_ui_icon('chevron-right', ['class' => 'btn__icon btn__icon--left btn__icon--flip']); ?>
+                <a href="<?php echo esc_url(get_post_type_archive_link(Events::POST_TYPE)); ?>" class="btn btn--secondary">
+                    <?php lemur_the_ui_icon('chevron-left', ['class' => 'btn__icon']); ?>
                     <?php esc_html_e('Tous les événements', 'lemur'); ?>
                 </a>
             </nav>

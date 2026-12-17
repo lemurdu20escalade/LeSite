@@ -1,0 +1,59 @@
+/**
+ * Page builder: Testimonials
+ *
+ * @package Lemur
+ */
+
+.block-testimonials__grid {
+  display: grid;
+  gap: var(--spacing-6) var(--grid-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.block-testimonials__item {
+  margin: 0;
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+  background-color: var(--color-bg-primary);
+  border-radius: var(--borderRadius-2xl);
+}
+
+.block-testimonials__quote-icon {
+  color: var(--color-primary-600);
+  margin-bottom: var(--spacing-4);
+}
+
+.block-testimonials__quote {
+  font-size: var(--fontSize-lg);
+  line-height: var(--lineHeight-relaxed);
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-6);
+}
+
+.block-testimonials__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.block-testimonials__photo {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--borderRadius-full);
+  object-fit: cover;
+}
+
+.block-testimonials__author-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.block-testimonials__author {
+  font-style: normal;
+  font-weight: var(--fontWeight-semibold);
+  color: var(--color-text-primary);
+}
+
+.block-testimonials__role {
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}

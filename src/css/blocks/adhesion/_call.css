@@ -1,0 +1,156 @@
+/**
+ * Membership page: closing call to join
+ *
+ * @package Lemur
+ */
+
+/* When the page holds nothing but the call, it is centred in the height
+   left under the header instead of leaving a blank band above the footer. */
+.adhesion-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.adhesion-call-section {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding-block: clamp(1.5rem, 5vw, var(--section-space));
+}
+
+.adhesion-call {
+  --color-focus: var(--color-text-inverse);
+  --color-heading: var(--color-text-inverse);
+  --adhesion-call-block: clamp(2rem, 1rem + 5vw, 4.5rem);
+  --adhesion-call-inline: clamp(1.25rem, 0.5rem + 4vw, 4rem);
+
+  margin-inline: auto;
+  padding: var(--adhesion-call-block) var(--adhesion-call-inline);
+  border-radius: var(--borderRadius-2xl);
+  background-color: var(--color-primary-600);
+  color: var(--color-text-inverse);
+  text-align: left;
+
+  /* Ten, then eight of the twelve columns. */
+  @media (min-width: 1024px) {
+    max-width: calc(10 / 12 * 100% - 2 / 12 * var(--grid-gap));
+  }
+
+  @media (min-width: 1280px) {
+    max-width: calc(8 / 12 * 100% - 4 / 12 * var(--grid-gap));
+  }
+}
+
+.adhesion-call__title {
+  margin-bottom: var(--spacing-3);
+}
+
+.adhesion-call--with-photo {
+  display: grid;
+  max-width: none;
+  padding: 0;
+  overflow: clip;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  }
+
+  .adhesion-call__body {
+    align-self: center;
+    padding: var(--adhesion-call-block) var(--adhesion-call-inline);
+
+    @media (min-width: 1024px) {
+      padding-inline-end: clamp(1.25rem, 3vw, 2.5rem);
+    }
+  }
+}
+
+.adhesion-call__media {
+  position: relative;
+  align-self: stretch;
+  inline-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: 4 / 3;
+  background-color: var(--color-primary-800);
+}
+
+.adhesion-call__slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 380ms cubic-bezier(0.22, 0.72, 0.24, 1);
+
+  &[data-active] {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.adhesion-call__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adhesion-call__photo-controls {
+  position: absolute;
+  inset-inline-end: var(--spacing-3);
+  inset-block-end: var(--spacing-3);
+  z-index: 1;
+  background-color: rgb(14 44 79 / 90%);
+  color: var(--color-white);
+
+  &:not([hidden]) {
+    display: flex;
+  }
+}
+
+.adhesion-call__photo-control {
+  display: inline-flex;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--spacing-3);
+  color: inherit;
+  font-size: var(--fontSize-sm);
+
+  &:hover {
+    background-color: var(--color-primary-800);
+  }
+
+  & + & {
+    border-inline-start: 1px solid rgb(255 255 255 / 28%);
+  }
+}
+
+.adhesion-call__text {
+  max-width: 46ch;
+  margin: 0 0 var(--spacing-5);
+
+  p {
+    margin: 0 0 var(--spacing-1);
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.adhesion-call__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+  margin: var(--spacing-5) 0 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

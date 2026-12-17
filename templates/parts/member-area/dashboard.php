@@ -1,21 +1,23 @@
 <?php
 /**
- * Dashboard Espace Membre
- *
- * Hub page displaying widgets for tasks, documents, calendar, etc.
+ * Member area: dashboard.
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
+use Lemur\Club\ScheduleAccess;
+use Lemur\CustomPostTypes\Documents;
+
 defined('ABSPATH') || exit;
 
 $user = wp_get_current_user();
+$is_galette_member = get_user_meta($user->ID, '_lemur_galette_local_identity', true) !== '';
 $member_name = lemur_get_member_name();
 $is_bureau = is_lemur_bureau();
+$schedule_url = ScheduleAccess::memberLink();
 
-// Get widget data
 $upcoming_tasks = lemur_get_upcoming_tasks(5);
 $recent_documents = lemur_get_recent_documents(5);
 $upcoming_events = function_exists('lemur_get_upcoming_events') ? lemur_get_upcoming_events(3) : [];
@@ -23,7 +25,6 @@ $user_collectifs = lemur_user_collectifs();
 ?>
 
 <div class="member-dashboard">
-    <!-- Header -->
     <header class="dashboard__header">
         <div class="dashboard__welcome">
             <h1 class="dashboard__title">
@@ -45,20 +46,19 @@ $user_collectifs = lemur_user_collectifs();
         </div>
 
         <div class="dashboard__user">
-            <?php echo get_avatar($user->ID, 64, '', '', ['class' => 'dashboard__avatar']); ?>
+            <?php if (!$is_galette_member) : ?>
+                <?php echo get_avatar($user->ID, 64, '', '', ['class' => 'dashboard__avatar']); ?>
+            <?php endif; ?>
             <a href="<?php echo esc_url(lemur_get_member_logout_url()); ?>" class="dashboard__logout">
                 <?php esc_html_e('Se déconnecter', 'lemur'); ?>
             </a>
         </div>
     </header>
 
-    <!-- Navigation rapide -->
     <?php lemur_render_member_nav('espace-membre'); ?>
 
-    <!-- Widgets Grid -->
     <div class="dashboard__grid">
 
-        <!-- Mes tâches -->
         <section class="dashboard__widget dashboard__widget--tasks" aria-labelledby="widget-tasks-title">
             <header class="widget__header">
                 <h2 id="widget-tasks-title" class="widget__title">
@@ -95,7 +95,6 @@ $user_collectifs = lemur_user_collectifs();
             </div>
         </section>
 
-        <!-- Documents récents -->
         <section class="dashboard__widget dashboard__widget--documents" aria-labelledby="widget-docs-title">
             <header class="widget__header">
                 <h2 id="widget-docs-title" class="widget__title">
@@ -117,11 +116,16 @@ $user_collectifs = lemur_user_collectifs();
             <div class="widget__content">
                 <?php if (!empty($recent_documents)): ?>
                     <ul class="widget__list document-list">
-                        <?php foreach ($recent_documents as $doc): ?>
+                        <?php foreach ($recent_documents as $doc):
+                            $download = Documents::getDownloadDetails($doc->ID);
+                            if ($download === null) {
+                                continue;
+                            }
+                        ?>
                             <li class="widget__item document-item">
-                                <a href="<?php echo esc_url(lemur_get_document_download_url($doc->ID)); ?>" class="document-item__link">
+                                <a href="<?php echo esc_url(add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $download['url'])); ?>" class="document-item__link">
                                     <span class="document-item__title"><?php echo esc_html(get_the_title($doc)); ?></span>
-                                    <span class="document-item__size"><?php echo esc_html(lemur_format_document_size($doc->ID)); ?></span>
+                                    <span class="document-item__size"><?php echo esc_html($download['size']); ?></span>
                                 </a>
                             </li>
                         <?php endforeach; ?>
@@ -132,7 +136,6 @@ $user_collectifs = lemur_user_collectifs();
             </div>
         </section>
 
-        <!-- Événements à venir -->
         <section class="dashboard__widget dashboard__widget--events" aria-labelledby="widget-events-title">
             <header class="widget__header">
                 <h2 id="widget-events-title" class="widget__title">
@@ -174,7 +177,6 @@ $user_collectifs = lemur_user_collectifs();
             </div>
         </section>
 
-        <!-- Mes collectifs -->
         <?php if (!empty($user_collectifs)): ?>
         <section class="dashboard__widget dashboard__widget--collectifs" aria-labelledby="widget-collectifs-title">
             <header class="widget__header">
@@ -205,7 +207,6 @@ $user_collectifs = lemur_user_collectifs();
         </section>
         <?php endif; ?>
 
-        <!-- Accès rapides -->
         <section class="dashboard__widget dashboard__widget--quick-links" aria-labelledby="widget-links-title">
             <header class="widget__header">
                 <h2 id="widget-links-title" class="widget__title">
@@ -237,6 +238,15 @@ $user_collectifs = lemur_user_collectifs();
                         <span class="quick-link__label"><?php esc_html_e('Calendrier', 'lemur'); ?></span>
                     </a>
 
+                    <?php if ($schedule_url !== '') : ?>
+                        <a href="<?php echo esc_url($schedule_url); ?>" class="quick-link" rel="noreferrer">
+                            <span class="quick-link__icon" aria-hidden="true">
+                                <?php lemur_the_ui_icon('calendar', ['width' => 24, 'height' => 24]); ?>
+                            </span>
+                            <span class="quick-link__label"><?php esc_html_e('S’inscrire à un créneau', 'lemur'); ?></span>
+                        </a>
+                    <?php endif; ?>
+
                     <?php if ($is_bureau): ?>
                     <a href="<?php echo esc_url(admin_url('edit.php?post_type=lemur_documents')); ?>" class="quick-link">
                         <span class="quick-link__icon" aria-hidden="true">
@@ -265,7 +275,6 @@ $user_collectifs = lemur_user_collectifs();
 
     </div>
 
-    <!-- RGPD Notice -->
     <footer class="dashboard__footer">
         <p class="dashboard__privacy">
             <small>

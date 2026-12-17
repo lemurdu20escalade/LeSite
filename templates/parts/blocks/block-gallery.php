@@ -31,7 +31,6 @@ if (empty($images)) {
 
         <div
             class="block-gallery__grid block-gallery__grid--<?php echo esc_attr($columns); ?>"
-            <?php echo $lightbox ? 'x-data="lightbox"' : ''; ?>
         >
             <?php foreach ($images as $index => $image_id) : ?>
                 <?php
@@ -44,11 +43,19 @@ if (empty($images)) {
                 }
                 ?>
                 <?php if ($lightbox) : ?>
-                    <button
-                        type="button"
+                    <?php
+                    // Opened by the photo viewer, which reads these attributes.
+                    $image_meta = wp_get_attachment_metadata($image_id);
+                    ?>
+                    <a
+                        href="<?php echo esc_url($image_full); ?>"
                         class="block-gallery__item"
-                        @click="open('<?php echo esc_url($image_full); ?>', '<?php echo esc_attr($image_alt); ?>')"
-                        aria-label="<?php echo esc_attr(sprintf(__('Agrandir l\'image %d', 'lemur'), $index + 1)); ?>"
+                        aria-label="<?php echo esc_attr(sprintf(__('Agrandir la photo %d', 'lemur'), $index + 1)); ?>"
+                        aria-haspopup="dialog"
+                        data-lightbox="<?php echo esc_attr($block_id); ?>"
+                        data-width="<?php echo esc_attr((string) ($image_meta['width'] ?? '')); ?>"
+                        data-height="<?php echo esc_attr((string) ($image_meta['height'] ?? '')); ?>"
+                        data-preview="<?php echo esc_url((string) wp_get_attachment_image_url($image_id, 'medium')); ?>"
                     >
                         <?php
                         echo wp_get_attachment_image($image_id, 'medium_large', false, [
@@ -56,7 +63,7 @@ if (empty($images)) {
                             'loading' => 'lazy',
                         ]);
                         ?>
-                    </button>
+                    </a>
                 <?php else : ?>
                     <div class="block-gallery__item">
                         <?php

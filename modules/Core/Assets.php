@@ -1,6 +1,6 @@
 <?php
 /**
- * Assets management
+ * Theme assets (CSS, JS) with Vite integration
  *
  * @package Lemur\Core
  */
@@ -9,35 +9,22 @@ declare(strict_types=1);
 
 namespace Lemur\Core;
 
-/**
- * Handle theme assets (CSS, JS) with Vite integration
- */
 class Assets
 {
-    /**
-     * Script handles that need type="module"
-     */
     private const MODULE_HANDLES = ['vite-client', 'lemur-main'];
 
     /**
-     * Cached manifest data
-     *
      * @var array<string, mixed>|null|false False = not loaded, null = load failed
      */
     private static array|null|false $manifestCache = false;
 
-    /**
-     * Initialize assets
-     */
     public static function init(): void
     {
         add_action('wp_enqueue_scripts', [self::class, 'enqueue'], 10);
         add_action('send_headers', [self::class, 'addCorsHeaders'], 10);
+        add_filter('get_site_icon_url', [self::class, 'getTouchIconUrl'], 10, 3);
     }
 
-    /**
-     * Enqueue theme assets
-     */
     public static function enqueue(): void
     {
         if (Theme::isDevMode()) {
@@ -45,16 +32,27 @@ class Assets
         } else {
             self::enqueueProd();
         }
+
+        $motion = 'assets/motion/scroll-reveal';
+        wp_enqueue_style(
+            'lemur-scroll-reveal',
+            Theme::getUri($motion . '.css'),
+            [],
+            (string) filemtime(Theme::getPath($motion . '.css'))
+        );
+        wp_enqueue_script(
+            'lemur-scroll-reveal',
+            Theme::getUri($motion . '.js'),
+            [],
+            (string) filemtime(Theme::getPath($motion . '.js')),
+            ['strategy' => 'defer', 'in_footer' => true]
+        );
     }
 
-    /**
-     * Enqueue development assets (Vite HMR)
-     */
     private static function enqueueDev(): void
     {
         $viteUrl = Theme::getViteDevUrl();
 
-        // Vite client for HMR
         // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
         wp_enqueue_script(
             'vite-client',
@@ -64,7 +62,6 @@ class Assets
             false
         );
 
-        // Main JS module
         // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
         wp_enqueue_script(
             'lemur-main',
@@ -74,13 +71,9 @@ class Assets
             true
         );
 
-        // Add type="module" to scripts
         add_filter('script_loader_tag', [self::class, 'addModuleType'], 10, 3);
     }
 
-    /**
-     * Enqueue production assets from Vite manifest
-     */
     private static function enqueueProd(): void
     {
         $manifest = self::getManifest();
@@ -89,51 +82,73 @@ class Assets
             return;
         }
 
-        // Enqueue main CSS
-        if (isset($manifest['src/css/main.css']['file'])) {
+        $mainCss = $manifest['src/css/main.css']['file'] ?? null;
+        if ($mainCss !== null) {
             wp_enqueue_style(
                 'lemur-style',
-                Theme::getUri('dist/' . $manifest['src/css/main.css']['file']),
+                Theme::getUri('dist/' . $mainCss),
                 [],
-                Theme::getVersion()
+                null
             );
         }
 
-        // Enqueue main JS
         if (isset($manifest['src/js/main.js']['file'])) {
             wp_enqueue_script(
                 'lemur-main',
                 Theme::getUri('dist/' . $manifest['src/js/main.js']['file']),
                 [],
-                Theme::getVersion(),
+                null,
                 true
             );
 
-            // Add type="module" to script
             add_filter('script_loader_tag', [self::class, 'addModuleType'], 10, 3);
         }
 
-        // Handle CSS imported by JS
+        // CSS imported from JS is emitted as separate files listed under the JS entry.
         if (isset($manifest['src/js/main.js']['css'])) {
             foreach ($manifest['src/js/main.js']['css'] as $index => $cssFile) {
+                if ($cssFile === $mainCss) {
+                    continue;
+                }
+
                 wp_enqueue_style(
                     'lemur-style-' . $index,
                     Theme::getUri('dist/' . $cssFile),
                     [],
-                    Theme::getVersion()
+                    null
                 );
             }
         }
     }
 
+    public static function getTouchIconUrl(string $url, int $size, int $blogId): string
+    {
+        if ($size === 180 && ($blogId === 0 || $blogId === get_current_blog_id())
+            && ($url === '' || wp_check_filetype(wp_parse_url($url, PHP_URL_PATH) ?: '')['type'] !== 'image/png')
+        ) {
+            return Theme::getUri('assets/apple-touch-icon.png');
+        }
+
+        return $url;
+    }
+
     /**
-     * Get the Vite manifest (cached)
+     * Public address of a built entry, null when the build does not hold it
      *
+     * @param string $entry Source path of the entry, as in vite.config.js (e.g. src/css/login.css)
+     */
+    public static function entryUri(string $entry): ?string
+    {
+        $file = self::getManifest()[$entry]['file'] ?? null;
+
+        return is_string($file) ? Theme::getUri('dist/' . $file) : null;
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     private static function getManifest(): ?array
     {
-        // Return cached result if already loaded
         if (self::$manifestCache !== false) {
             return self::$manifestCache;
         }
@@ -166,12 +181,7 @@ class Assets
     }
 
     /**
-     * Add type="module" attribute to script tags
-     *
-     * @param string $tag    The script tag.
-     * @param string $handle The script handle.
-     * @param string $src    The script source.
-     * @return string Modified script tag.
+     * Vite emits ES modules, which only run with type="module".
      */
     public static function addModuleType(string $tag, string $handle, string $src): string
     {
@@ -183,7 +193,7 @@ class Assets
     }
 
     /**
-     * Add CORS headers for Vite dev server
+     * Lets the Vite dev server origin load theme resources during HMR.
      */
     public static function addCorsHeaders(): void
     {

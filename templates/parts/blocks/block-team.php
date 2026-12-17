@@ -9,6 +9,8 @@
 
 declare(strict_types=1);
 
+use Lemur\CustomPostTypes\Members;
+
 $data = lemur_get_block_data();
 
 $title = $data['title'] ?? '';
@@ -17,7 +19,6 @@ $selected_members = $data['members'] ?? [];
 
 $block_id = 'team-' . lemur_get_block_index();
 
-// Get members - single optimized query instead of N+1
 $members = [];
 
 if ($use_cpt && !empty($selected_members)) {
@@ -25,13 +26,13 @@ if ($use_cpt && !empty($selected_members)) {
 
     if (!empty($post_ids)) {
         $members = get_posts([
-            'post_type' => 'membre',
+            'post_type' => Members::POST_TYPE,
             'post_status' => 'publish',
             'include' => $post_ids,
-            'orderby' => 'post__in', // Preserve selection order
+            'orderby' => 'post__in',
             'posts_per_page' => -1,
-            'update_post_meta_cache' => true, // Pre-fetch meta
-            'update_post_term_cache' => false, // Skip terms cache
+            'update_post_meta_cache' => true,
+            'update_post_term_cache' => false,
         ]);
     }
 }
@@ -51,7 +52,8 @@ if (empty($members)) {
             <?php foreach ($members as $member) : ?>
                 <?php
                 $thumbnail_id = get_post_thumbnail_id($member->ID);
-                $role = get_post_meta($member->ID, 'membre_role', true);
+                $role = carbon_get_post_meta($member->ID, Members::FIELD_FUNCTION);
+                $bio = trim((string) carbon_get_post_meta($member->ID, Members::FIELD_BIO));
                 ?>
                 <div class="block-team__member">
                     <?php if ($thumbnail_id) : ?>
@@ -68,10 +70,12 @@ if (empty($members)) {
                     <h3 class="block-team__name"><?php echo esc_html($member->post_title); ?></h3>
 
                     <?php if ($role) : ?>
-                        <p class="block-team__role"><?php echo esc_html($role); ?></p>
+                        <p class="block-team__role"><span class="pill"><?php echo esc_html($role); ?></span></p>
                     <?php endif; ?>
 
-                    <?php if ($member->post_excerpt) : ?>
+                    <?php if ($bio !== '') : ?>
+                        <div class="block-team__bio"><?php echo wp_kses_post(wpautop($bio)); ?></div>
+                    <?php elseif ($member->post_excerpt) : ?>
                         <p class="block-team__bio"><?php echo esc_html($member->post_excerpt); ?></p>
                     <?php endif; ?>
                 </div>

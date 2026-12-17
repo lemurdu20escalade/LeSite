@@ -1,0 +1,72 @@
+/**
+ * Footer: contact and opening hours
+ *
+ * The practical columns of the second row. Layout, identity and menus are in
+ * _footer.css; the custom properties used here are set on .site-footer.
+ *
+ * @package Lemur
+ */
+
+/* ==========================================================================
+   Contact Address
+   ========================================================================== */
+
+.site-footer__address {
+    font-style: normal;
+}
+
+.site-footer__address-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-3);
+    margin: 0;
+    padding-block: var(--footer-link-pad);
+    font-size: var(--fontSize-sm);
+    line-height: var(--lineHeight-relaxed);
+}
+
+.site-footer__address-item--email {
+    padding-block: var(--spacing-1);
+}
+
+.site-footer__icon {
+    flex-shrink: 0;
+    color: var(--footer-text-muted);
+    margin-top: 0.125rem; /* Align with first line of text */
+}
+
+/* The link takes over the padding of its row: a 44px target without shifting the text. */
+.site-footer__address a:not(.lemur-email__link) {
+    display: inline-block;
+    margin-block: calc(var(--footer-link-pad) * -1);
+    padding-block: var(--footer-link-pad);
+    color: var(--color-text-inverse);
+}
+
+.site-footer .lemur-email {
+    --color-text-link: var(--color-text-inverse);
+    --color-text-link-hover: var(--color-text-inverse);
+    --color-text-body: var(--footer-text-muted);
+}
+
+/* ==========================================================================
+   Opening Hours
+   ========================================================================== */
+
+.site-footer__hours {
+    font-size: var(--fontSize-sm);
+    line-height: var(--lineHeight-loose);
+    color: var(--footer-text-muted);
+
+    strong {
+        color: var(--color-text-inverse);
+    }
+
+    p {
+        margin-bottom: var(--spacing-2);
+    }
+
+    a {
+        color: var(--color-text-inverse);
+    }
+}

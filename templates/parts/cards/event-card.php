@@ -3,6 +3,7 @@
  * Card: Event
  *
  * Displays an event card with date, title, location and registration info.
+ * The title link is the card's only link: CSS stretches it over the whole card.
  *
  * @package Lemur
  */
@@ -11,9 +12,9 @@ declare(strict_types=1);
 
 use Lemur\CustomPostTypes\Events;
 
-$event_id = get_query_var('event_id', get_the_ID());
+$event_id = (int) get_query_var('event_id', get_the_ID());
 
-if (!$event_id) {
+if ($event_id === 0) {
     return;
 }
 
@@ -23,11 +24,9 @@ $title = get_the_title($event_id);
 $thumbnail_id = get_post_thumbnail_id($event_id);
 $event_types = get_the_terms($event_id, Events::TAXONOMY);
 
-// Format date
 $formatted_date = lemur_format_event_date($event_id);
 $formatted_time = lemur_format_event_time($event_id);
 
-// Registration status
 $registrations_open = lemur_event_registrations_open($event_id);
 $remaining_spots = lemur_event_remaining_spots($event_id);
 $is_past = lemur_event_is_past($event_id);
@@ -36,16 +35,13 @@ $is_past = lemur_event_is_past($event_id);
 <article class="event-card<?php echo $is_past ? ' event-card--past' : ''; ?>">
     <?php if ($thumbnail_id) : ?>
         <div class="event-card__image">
-            <a href="<?php echo esc_url($permalink); ?>" tabindex="-1" aria-hidden="true">
-                <?php lemur_responsive_image($thumbnail_id, 'lemur-card', ['class' => 'event-card__thumbnail']); ?>
-            </a>
+            <?php lemur_responsive_image((int) $thumbnail_id, 'lemur-card', ['class' => 'event-card__thumbnail']); ?>
         </div>
     <?php endif; ?>
 
     <div class="event-card__content">
         <?php if ($formatted_date) : ?>
             <div class="event-card__date">
-                <?php lemur_the_ui_icon('calendar', ['width' => 16, 'height' => 16]); ?>
                 <time datetime="<?php echo esc_attr($meta['date_start']); ?>">
                     <?php echo esc_html($formatted_date); ?>
                 </time>
@@ -78,6 +74,7 @@ $is_past = lemur_event_is_past($event_id);
             </p>
         <?php endif; ?>
 
+        <?php if ($is_past || $registrations_open || $remaining_spots === 0) : ?>
         <footer class="event-card__footer">
             <?php if ($is_past) : ?>
                 <span class="event-card__status event-card__status--past">
@@ -107,5 +104,12 @@ $is_past = lemur_event_is_past($event_id);
                 </span>
             <?php endif; ?>
         </footer>
+        <?php endif; ?>
+
+        <?php // Decorative: the title link above already names the destination. ?>
+        <span class="event-card__more" aria-hidden="true">
+            <?php esc_html_e('Lire la suite', 'lemur'); ?>
+            <?php lemur_the_ui_icon('arrow-right', ['width' => 16, 'height' => 16]); ?>
+        </span>
     </div>
 </article>

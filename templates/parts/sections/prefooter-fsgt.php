@@ -1,40 +1,53 @@
 <?php
 /**
- * Section: Prefooter FSGT
+ * Section: Federation prefooter
  *
- * Displays FSGT affiliation before the footer.
+ * Displays the federation affiliation before the footer.
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
-$fsgt_text = carbon_get_theme_option('fsgt_text') ?: __('Club affilié à la Fédération Sportive et Gymnique du Travail', 'lemur');
-$fsgt_logo = carbon_get_theme_option('fsgt_logo');
+use Lemur\Club\Federation;
+
+$federation = Federation::get();
+$logo_url = $federation['logo_id'] > 0 ? wp_get_attachment_url($federation['logo_id']) : false;
+$has_link = $federation['url'] !== '' && $federation['link_label'] !== '';
+
+if ($federation['sentence'] === '' && !$logo_url && !$has_link) {
+    return;
+}
 ?>
 
-<section class="section section--prefooter-fsgt" aria-label="<?php esc_attr_e('Partenaire fédéral', 'lemur'); ?>">
-    <div class="container">
-        <div class="prefooter-fsgt">
-            <?php if ($fsgt_logo) : ?>
-                <img
-                    src="<?php echo esc_url(wp_get_attachment_url($fsgt_logo)); ?>"
-                    alt="<?php esc_attr_e('Logo FSGT', 'lemur'); ?>"
-                    class="prefooter-fsgt__logo"
-                    width="120"
-                    height="60"
-                    loading="lazy"
-                >
-            <?php endif; ?>
+<section class="prefooter-fsgt" aria-label="<?php esc_attr_e('Fédération', 'lemur'); ?>">
+    <div class="container prefooter-fsgt__inner">
+        <?php if ($logo_url) : ?>
+            <img
+                src="<?php echo esc_url($logo_url); ?>"
+                alt="<?php
+                /* translators: %s: federation acronym */
+                echo esc_attr(sprintf(__('Logo %s', 'lemur'), $federation['acronym']));
+                ?>"
+                class="prefooter-fsgt__logo"
+                width="120"
+                height="60"
+                loading="lazy"
+            >
+        <?php endif; ?>
 
+        <?php if ($federation['sentence'] !== '') : ?>
             <p class="prefooter-fsgt__text">
-                <?php echo esc_html($fsgt_text); ?>
+                <?php echo esc_html($federation['sentence']); ?>
             </p>
+        <?php endif; ?>
 
-            <a href="https://www.fsgt.org" target="_blank" rel="noopener" class="prefooter-fsgt__link">
-                <?php esc_html_e('En savoir plus sur la FSGT', 'lemur'); ?>
+        <?php if ($has_link) : ?>
+            <a href="<?php echo esc_url($federation['url']); ?>" target="_blank" rel="noopener" class="prefooter-fsgt__link">
+                <?php echo esc_html($federation['link_label']); ?>
+                <?php lemur_the_ui_icon('external-link', ['width' => 16, 'height' => 16]); ?>
                 <span class="sr-only"><?php esc_html_e('(ouvre dans un nouvel onglet)', 'lemur'); ?></span>
             </a>
-        </div>
+        <?php endif; ?>
     </div>
 </section>

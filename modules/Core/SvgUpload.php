@@ -1,20 +1,11 @@
 <?php
 /**
- * Secure SVG Upload Handler
+ * SVG uploads, restricted to users with 'upload_files'
  *
- * Enables SVG uploads with comprehensive sanitization to prevent XSS attacks.
- * Only users with 'upload_files' capability can upload SVGs.
- *
- * Security measures:
- * - Validates XML structure
- * - Removes script elements
- * - Strips event handlers (onclick, onload, etc.)
- * - Removes javascript: URLs
- * - Strips dangerous elements (foreignObject, use with external refs)
- * - Removes data: URIs in hrefs (including nested SVG base64)
- * - Sanitizes xlink:href attributes
- * - File size limits (DoS prevention)
- * - Magic bytes validation
+ * An SVG is a document that can carry scripts, so every upload is rebuilt
+ * from an element whitelist: event handlers, script-capable elements,
+ * dangerous URLs and SVG data URIs are dropped. Size limits guard against
+ * oversized files and gzip bombs.
  *
  * @package Lemur\Core
  */
@@ -30,24 +21,13 @@ use DOMComment;
 use DOMProcessingInstruction;
 use DOMAttr;
 
-/**
- * Handle secure SVG uploads
- */
 class SvgUpload
 {
-    /**
-     * Maximum file size for SVG uploads (2MB)
-     */
     private const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-    /**
-     * Maximum decompressed size for SVGZ (5MB)
-     */
     private const MAX_DECOMPRESSED_SIZE = 5 * 1024 * 1024;
 
     /**
-     * SVG magic bytes patterns
-     *
      * @var array<string>
      */
     private const SVG_SIGNATURES = [
@@ -57,8 +37,7 @@ class SvgUpload
     ];
 
     /**
-     * Allowed SVG elements (whitelist approach)
-     * Use filter 'lemur_svg_allowed_elements' to extend
+     * Extensible through the 'lemur_svg_allowed_elements' filter.
      *
      * @var array<string>
      */
@@ -77,7 +56,7 @@ class SvgUpload
     ];
 
     /**
-     * Dangerous elements to remove (blacklist for extra safety)
+     * Removed even if a filter adds them to the whitelist.
      *
      * @var array<string>
      */
@@ -92,8 +71,6 @@ class SvgUpload
     ];
 
     /**
-     * Event handler attributes to remove
-     *
      * @var array<string>
      */
     private const EVENT_ATTRIBUTES = [
@@ -119,38 +96,20 @@ class SvgUpload
         'ontrackchange', 'onundo', 'onunload', 'onurlflip', 'onzoom',
     ];
 
-    /**
-     * Initialize SVG upload support
-     */
     public static function init(): void
     {
-        // Allow SVG mime type
         add_filter('upload_mimes', [self::class, 'allowSvgMime']);
-
-        // Fix SVG mime type detection
         add_filter('wp_check_filetype_and_ext', [self::class, 'fixSvgMimeType'], 10, 5);
-
-        // Sanitize SVG on upload
         add_filter('wp_handle_upload_prefilter', [self::class, 'sanitizeSvgUpload']);
-
-        // Generate SVG metadata (dimensions)
         add_filter('wp_generate_attachment_metadata', [self::class, 'generateSvgMetadata'], 10, 3);
-
-        // Fix SVG display in media library and admin
         add_filter('wp_get_attachment_image_src', [self::class, 'fixSvgImageSrc'], 10, 4);
         add_filter('wp_prepare_attachment_for_js', [self::class, 'prepareSvgForJs'], 10, 3);
-
-        // Add SVG support in admin
         add_action('admin_head', [self::class, 'adminSvgStyles']);
-
-        // Carbon Fields SVG preview support
         add_filter('carbon_fields_attachment_metadata', [self::class, 'carbonFieldsSvgMetadata'], 10, 3);
     }
 
     /**
-     * Allow SVG mime type for users with upload capability
-     *
-     * @param array<string, string> $mimes Allowed mime types
+     * @param array<string, string> $mimes
      * @return array<string, string>
      */
     public static function allowSvgMime(array $mimes): array
@@ -164,7 +123,7 @@ class SvgUpload
     }
 
     /**
-     * Fix SVG mime type detection (WordPress doesn't detect it properly)
+     * WordPress cannot sniff SVG content, so the type is set from the extension.
      *
      * @param array<string, mixed> $data     File data
      * @param string               $file     File path
@@ -195,34 +154,29 @@ class SvgUpload
     }
 
     /**
-     * Sanitize SVG file before upload
-     *
      * @param array<string, mixed> $file Uploaded file data
      * @return array<string, mixed>
      */
     public static function sanitizeSvgUpload(array $file): array
     {
         if (!isset($file['type']) || $file['type'] !== 'image/svg+xml') {
-            // Check by extension as fallback
+            // The browser-reported type is unreliable for SVG.
             $ext = pathinfo($file['name'] ?? '', PATHINFO_EXTENSION);
             if (!in_array(strtolower($ext), ['svg', 'svgz'], true)) {
                 return $file;
             }
         }
 
-        // Check user capability
         if (!current_user_can('upload_files')) {
             $file['error'] = __('Vous n\'avez pas la permission d\'uploader des fichiers SVG.', 'lemur');
             return $file;
         }
 
-        // Read the file content
         $file_path = $file['tmp_name'] ?? '';
         if (!$file_path || !file_exists($file_path)) {
             return $file;
         }
 
-        // Check file size (DoS prevention)
         $file_size = filesize($file_path);
         if ($file_size === false || $file_size > self::MAX_FILE_SIZE) {
             $file['error'] = sprintf(
@@ -233,7 +187,6 @@ class SvgUpload
             return $file;
         }
 
-        // Handle gzipped SVG
         $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
         if ($ext === 'svgz') {
             $content = self::readGzippedFile($file_path);
@@ -247,13 +200,11 @@ class SvgUpload
             return $file;
         }
 
-        // Validate SVG magic bytes
         if (!self::isValidSvgContent($content)) {
             $file['error'] = __('Le fichier ne semble pas être un SVG valide.', 'lemur');
             return $file;
         }
 
-        // Sanitize the SVG content
         $sanitized = self::sanitize($content);
 
         if ($sanitized === null) {
@@ -261,7 +212,6 @@ class SvgUpload
             return $file;
         }
 
-        // Write sanitized content back
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
         if (file_put_contents($file_path, $sanitized) === false) {
             $file['error'] = __('Impossible de sauvegarder le fichier SVG sanitisé.', 'lemur');
@@ -271,23 +221,15 @@ class SvgUpload
         return $file;
     }
 
-    /**
-     * Validate SVG content by checking magic bytes/signatures
-     *
-     * @param string $content File content
-     * @return bool
-     */
     private static function isValidSvgContent(string $content): bool
     {
         $content = ltrim($content);
 
-        // Check for BOM and remove it
         $bom = "\xEF\xBB\xBF";
         if (str_starts_with($content, $bom)) {
             $content = substr($content, 3);
         }
 
-        // Check against known SVG signatures
         foreach (self::SVG_SIGNATURES as $signature) {
             if (stripos($content, $signature) === 0) {
                 return true;
@@ -298,43 +240,28 @@ class SvgUpload
     }
 
     /**
-     * Sanitize SVG content
-     *
-     * @param string $content Raw SVG content
-     * @return string|null Sanitized SVG or null if invalid
+     * @return string|null Null when the content is not a valid SVG
      */
     public static function sanitize(string $content): ?string
     {
-        // Remove any PHP tags
         $content = preg_replace('/<\?(?!xml).*?\?>/s', '', $content) ?? $content;
 
-        // Remove DOCTYPE (can be used for XXE attacks)
+        // DOCTYPE and ENTITY declarations are the vectors for XXE and entity expansion.
         $content = preg_replace('/<!DOCTYPE[^>]*>/i', '', $content) ?? $content;
 
-        // Remove XML external entities declarations
         $content = preg_replace('/<!ENTITY[^>]*>/i', '', $content) ?? $content;
 
-        // Remove CDATA sections that might contain malicious content
+        // CDATA can hide script content from the DOM walk below.
         $content = preg_replace('/<!\[CDATA\[.*?\]\]>/s', '', $content) ?? $content;
 
-        // Try to load as XML
         libxml_use_internal_errors(true);
 
         $dom = new DOMDocument();
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = true;
 
-        // LIBXML_NONET prevents network access (XXE prevention)
-        // LIBXML_NOENT substitutes entities (prevents entity expansion attacks)
-        // Note: libxml_disable_entity_loader() is deprecated in PHP 8.0+
-        // LIBXML_NONET is sufficient for XXE prevention in PHP 8+
+        // LIBXML_NONET blocks network access while parsing.
         $flags = LIBXML_NONET;
-
-        // Suppress external entity loading via libxml options
-        if (LIBXML_VERSION >= 20900) {
-            // libxml 2.9.0+ disables external entities by default
-            $flags |= LIBXML_NOENT;
-        }
 
         $loaded = $dom->loadXML($content, $flags);
 
@@ -345,38 +272,30 @@ class SvgUpload
 
         libxml_clear_errors();
 
-        // Check if root element is SVG
         $root = $dom->documentElement;
         if (!$root || strtolower($root->localName) !== 'svg') {
             return null;
         }
 
-        // Get allowed elements (with filter for extensibility)
         $allowedElements = apply_filters('lemur_svg_allowed_elements', self::ALLOWED_ELEMENTS);
 
-        // Sanitize the DOM tree
         self::sanitizeNode($root, $allowedElements);
 
-        // Get the sanitized content
         $output = $dom->saveXML($root);
 
         if ($output === false) {
             return null;
         }
 
-        // Add XML declaration
         return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . $output;
     }
 
     /**
-     * Recursively sanitize a DOM node
-     *
-     * @param DOMNode       $node            DOM node to sanitize
-     * @param array<string> $allowedElements Whitelist of allowed elements
+     * @param array<string> $allowedElements
      */
     private static function sanitizeNode(DOMNode $node, array $allowedElements): void
     {
-        // Process child nodes first (collect to avoid modification during iteration)
+        // Copied first: removing from a live childNodes list skips siblings.
         $children = [];
         if ($node->hasChildNodes()) {
             foreach ($node->childNodes as $child) {
@@ -388,38 +307,27 @@ class SvgUpload
             if ($child instanceof DOMElement) {
                 $tagName = strtolower($child->localName);
 
-                // Remove dangerous elements (blacklist takes priority)
                 if (in_array($tagName, self::DANGEROUS_ELEMENTS, true)) {
                     $node->removeChild($child);
                     continue;
                 }
 
-                // Remove unknown elements (not in whitelist)
                 if (!in_array($tagName, $allowedElements, true)) {
                     $node->removeChild($child);
                     continue;
                 }
 
-                // Sanitize attributes
                 self::sanitizeAttributes($child);
 
-                // Recurse into children
                 self::sanitizeNode($child, $allowedElements);
             } elseif ($child instanceof DOMComment) {
-                // Remove comments (can contain malicious content)
                 $node->removeChild($child);
             } elseif ($child instanceof DOMProcessingInstruction) {
-                // Remove processing instructions
                 $node->removeChild($child);
             }
         }
     }
 
-    /**
-     * Sanitize element attributes
-     *
-     * @param DOMElement $element Element to sanitize
-     */
     private static function sanitizeAttributes(DOMElement $element): void
     {
         $attributesToRemove = [];
@@ -429,25 +337,22 @@ class SvgUpload
             $attrName = strtolower($attr->name);
             $attrValue = $attr->value;
 
-            // Remove event handlers
             if (in_array($attrName, self::EVENT_ATTRIBUTES, true)) {
                 $attributesToRemove[] = $attr->name;
                 continue;
             }
 
-            // Remove attributes starting with 'on' (catch-all for events)
+            // Catches event attributes missing from the list above.
             if (str_starts_with($attrName, 'on')) {
                 $attributesToRemove[] = $attr->name;
                 continue;
             }
 
-            // Check for dangerous URL values
             if (self::isDangerousUrl($attrValue)) {
                 $attributesToRemove[] = $attr->name;
                 continue;
             }
 
-            // Special handling for href and xlink:href
             if ($attrName === 'href' || $attrName === 'xlink:href') {
                 if (!self::isAllowedHref($attrValue, $element->localName)) {
                     $attributesToRemove[] = $attr->name;
@@ -455,7 +360,6 @@ class SvgUpload
                 }
             }
 
-            // Check for style attribute with dangerous content
             if ($attrName === 'style') {
                 $cleanedStyle = self::sanitizeStyleAttribute($attrValue);
                 if ($cleanedStyle !== null) {
@@ -466,26 +370,19 @@ class SvgUpload
             }
         }
 
-        // Remove flagged attributes
+        // Removing during the loop would skip attributes of the live map.
         foreach ($attributesToRemove as $attrName) {
             $element->removeAttribute($attrName);
         }
     }
 
-    /**
-     * Check if a URL value is dangerous
-     *
-     * @param string $value Attribute value
-     * @return bool
-     */
     private static function isDangerousUrl(string $value): bool
     {
         $value = strtolower(trim($value));
 
-        // Remove whitespace and control characters
+        // Browsers ignore whitespace and control characters inside a scheme ("java\tscript:").
         $value = preg_replace('/[\s\x00-\x1f]+/', '', $value);
 
-        // Check for dangerous protocols
         $dangerousProtocols = [
             'javascript:',
             'vbscript:',
@@ -504,24 +401,15 @@ class SvgUpload
         return false;
     }
 
-    /**
-     * Check if href value is allowed
-     *
-     * @param string $value   Href value
-     * @param string $tagName Element tag name
-     * @return bool
-     */
     private static function isAllowedHref(string $value, string $tagName): bool
     {
         $value = trim($value);
         $tagName = strtolower($tagName);
 
-        // Allow internal references (#id)
         if (str_starts_with($value, '#')) {
             return true;
         }
 
-        // For <a> elements, allow http/https URLs and mailto
         if ($tagName === 'a') {
             if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
                 return true;
@@ -532,53 +420,43 @@ class SvgUpload
             return false;
         }
 
-        // For <use> elements, only allow internal references
         if ($tagName === 'use') {
-            // Only allow internal fragment references - no external URLs
+            // An external <use> target would bring in unsanitized SVG.
             return str_starts_with($value, '#');
         }
 
-        // For <image> elements, allow safe data:image URLs (NOT svg+xml to prevent recursion)
         if ($tagName === 'image') {
-            // Allow only raster image formats in data URIs (NO SVG - prevents nested XSS)
+            // Raster formats only: an SVG data URI would bypass this sanitizer.
             if (preg_match('/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i', $value)) {
                 return true;
             }
-            // Allow http/https for external images
             if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
                 return true;
             }
             return false;
         }
 
-        // For other elements (filters, etc.), only allow internal refs
         return false;
     }
 
     /**
-     * Sanitize style attribute
-     *
-     * @param string $style Style attribute value
-     * @return string|null Sanitized style or null if should be removed
+     * @return string|null Null when the attribute must be removed
      */
     private static function sanitizeStyleAttribute(string $style): ?string
     {
-        // Remove url() with dangerous protocols
         if (preg_match('/url\s*\([^)]*(?:javascript|vbscript|data:text|data:application)/i', $style)) {
             return null;
         }
 
-        // Remove expression() (IE)
+        // expression() and behavior: run script in legacy IE, -moz-binding in old Firefox.
         if (preg_match('/expression\s*\(/i', $style)) {
             return null;
         }
 
-        // Remove behavior: (IE)
         if (preg_match('/behavior\s*:/i', $style)) {
             return null;
         }
 
-        // Remove -moz-binding (Firefox)
         if (preg_match('/-moz-binding\s*:/i', $style)) {
             return null;
         }
@@ -587,10 +465,9 @@ class SvgUpload
     }
 
     /**
-     * Read gzipped SVG file with size limit (prevents zip bomb)
+     * Reads in chunks and stops past MAX_DECOMPRESSED_SIZE to defuse gzip bombs.
      *
-     * @param string $path File path
-     * @return string|false File content or false on failure/size exceeded
+     * @return string|false False on read failure or when the limit is exceeded
      */
     private static function readGzippedFile(string $path)
     {
@@ -611,7 +488,6 @@ class SvgUpload
 
             $totalSize += strlen($chunk);
 
-            // Prevent decompression bomb
             if ($totalSize > self::MAX_DECOMPRESSED_SIZE) {
                 gzclose($gz);
                 return false;
@@ -626,13 +502,7 @@ class SvgUpload
     }
 
     /**
-     * Generate metadata for SVG attachments
-     *
-     * Extracts dimensions from SVG viewBox or width/height attributes.
-     *
-     * @param array<string, mixed> $metadata      Attachment metadata
-     * @param int                  $attachment_id Attachment ID
-     * @param string               $context       Context (create, update)
+     * @param array<string, mixed> $metadata
      * @return array<string, mixed>
      */
     public static function generateSvgMetadata(array $metadata, int $attachment_id, string $context = ''): array
@@ -660,12 +530,10 @@ class SvgUpload
     }
 
     /**
-     * Fix SVG image source for wp_get_attachment_image_src
+     * SVGs have no generated sizes: every size points to the original file.
      *
-     * @param array<mixed>|false $image         Image data or false
-     * @param int                $attachment_id Attachment ID
-     * @param string|int[]       $size          Image size
-     * @param bool               $icon          Whether to use icon
+     * @param array<mixed>|false $image
+     * @param string|int[]       $size
      * @return array<mixed>|false
      */
     public static function fixSvgImageSrc($image, int $attachment_id, $size, bool $icon)
@@ -676,14 +544,12 @@ class SvgUpload
             return $image;
         }
 
-        // Get the SVG URL
         $url = wp_get_attachment_url($attachment_id);
 
         if (!$url) {
             return $image;
         }
 
-        // Get dimensions from metadata or file
         $metadata = wp_get_attachment_metadata($attachment_id);
         $width = $metadata['width'] ?? 100;
         $height = $metadata['height'] ?? 100;
@@ -692,11 +558,10 @@ class SvgUpload
     }
 
     /**
-     * Prepare SVG attachment data for JavaScript (media library)
+     * Gives the media library the sizes and type it needs to preview an SVG.
      *
-     * @param array<string, mixed> $response   Attachment data
-     * @param \WP_Post             $attachment Attachment post object
-     * @param array<mixed>|false   $meta       Attachment metadata
+     * @param array<string, mixed> $response
+     * @param array<mixed>|false   $meta
      * @return array<string, mixed>
      */
     public static function prepareSvgForJs(array $response, \WP_Post $attachment, $meta): array
@@ -711,16 +576,13 @@ class SvgUpload
             return $response;
         }
 
-        // Get dimensions
         $dimensions = self::getSvgDimensions($file);
         $width = $dimensions['width'] ?? 100;
         $height = $dimensions['height'] ?? 100;
 
-        // Set dimensions
         $response['width'] = $width;
         $response['height'] = $height;
 
-        // Create sizes array with SVG URL
         $url = $response['url'];
 
         $response['sizes'] = [
@@ -744,22 +606,17 @@ class SvgUpload
             ],
         ];
 
-        // Mark as image type
         $response['type'] = 'image';
         $response['subtype'] = 'svg+xml';
 
-        // Set icon to the SVG itself
         $response['icon'] = $url;
 
         return $response;
     }
 
     /**
-     * Get SVG dimensions from file
+     * The viewBox wins over width/height, which may carry relative units.
      *
-     * Parses SVG viewBox or width/height attributes.
-     *
-     * @param string $file Path to SVG file
      * @return array{width: int, height: int}|null
      */
     private static function getSvgDimensions(string $file): ?array
@@ -771,7 +628,6 @@ class SvgUpload
             return null;
         }
 
-        // Try to get viewBox first
         if (preg_match('/viewBox=["\']?\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*["\']?/i', $content, $matches)) {
             return [
                 'width' => (int) round((float) $matches[3]),
@@ -779,7 +635,6 @@ class SvgUpload
             ];
         }
 
-        // Try width and height attributes
         $width = null;
         $height = null;
 
@@ -798,24 +653,20 @@ class SvgUpload
             ];
         }
 
-        // Default dimensions
         return ['width' => 100, 'height' => 100];
     }
 
     /**
-     * Fix SVG metadata for Carbon Fields image/file fields
+     * Carbon Fields reads attachments through its own REST endpoint, which
+     * bypasses wp_prepare_attachment_for_js, so SVG previews need this filter.
      *
-     * Carbon Fields uses its own REST API endpoint which doesn't benefit from
-     * wp_prepare_attachment_for_js. This filter ensures SVG previews work.
-     *
-     * @param array<string, mixed> $metadata Attachment metadata from Carbon Fields
+     * @param array<string, mixed> $metadata
      * @param int|string           $id       Attachment ID or URL
-     * @param string               $type     Type: 'id' or 'url'
+     * @param string               $type     'id' or 'url'
      * @return array<string, mixed>
      */
     public static function carbonFieldsSvgMetadata(array $metadata, $id, string $type): array
     {
-        // Only process if we have an ID
         if (!is_numeric($id) || (int) $id <= 0) {
             return $metadata;
         }
@@ -827,26 +678,21 @@ class SvgUpload
             return $metadata;
         }
 
-        // Get the SVG URL
         $url = wp_get_attachment_url($attachment_id);
 
         if (!$url) {
             return $metadata;
         }
 
-        // Set thumb_url to the SVG URL itself (SVGs don't have generated thumbnails)
-        // Carbon Fields uses thumb_url for the preview image
+        // Carbon Fields previews thumb_url, and SVGs have no generated thumbnail.
         $metadata['thumb_url'] = $url;
 
-        // Also set file_url if not already set
         if (empty($metadata['file_url'])) {
             $metadata['file_url'] = $url;
         }
 
-        // Ensure file_type is correctly set as 'image'
         $metadata['file_type'] = 'image';
 
-        // Add sizes array for consistency with standard attachment data
         $file = get_attached_file($attachment_id);
         if ($file && file_exists($file)) {
             $dimensions = self::getSvgDimensions($file);
@@ -871,19 +717,12 @@ class SvgUpload
         return $metadata;
     }
 
-    /**
-     * Add SVG styles for admin media library
-     *
-     * Only loads on relevant admin pages for performance.
-     */
     public static function adminSvgStyles(): void
     {
         $screen = get_current_screen();
 
-        // Only load on media-related screens and theme options
         $allowed_screens = ['upload', 'media', 'post', 'page', 'edit', 'toplevel_page_crb_carbon_fields_container_lemur_options'];
         if (!$screen || !in_array($screen->base, $allowed_screens, true)) {
-            // Also check for Carbon Fields pages
             if (!$screen || strpos($screen->base, 'carbon') === false) {
                 return;
             }

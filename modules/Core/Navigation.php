@@ -1,6 +1,6 @@
 <?php
 /**
- * Navigation management
+ * Theme navigation menus
  *
  * @package Lemur\Core
  */
@@ -9,32 +9,22 @@ declare(strict_types=1);
 
 namespace Lemur\Core;
 
-/**
- * Handle theme navigation menus
- */
 class Navigation
 {
-    /**
-     * Menu locations
-     */
     public const LOCATIONS = [
         'primary' => 'Menu principal',
         'footer'  => 'Menu pied de page',
     ];
 
     /**
-     * Initialize navigation
-     * Note: Called from Theme::init() which runs on after_setup_theme,
-     * so we register menus directly instead of adding another hook.
+     * Runs from Theme::init() on after_setup_theme, so menus are registered
+     * directly rather than through another hook.
      */
     public static function init(): void
     {
         self::registerMenus();
     }
 
-    /**
-     * Register navigation menus
-     */
     public static function registerMenus(): void
     {
         register_nav_menus(
@@ -46,27 +36,7 @@ class Navigation
     }
 
     /**
-     * Get menu items for a location
-     *
-     * @param string $location Menu location
-     * @return array<int, \WP_Post>|false
-     */
-    public static function getMenuItems(string $location): array|false
-    {
-        $locations = get_nav_menu_locations();
-
-        if (!isset($locations[$location])) {
-            return false;
-        }
-
-        return wp_get_nav_menu_items($locations[$location]) ?: false;
-    }
-
-    /**
-     * Render a navigation menu
-     *
-     * @param string               $location   Menu location
-     * @param array<string, mixed> $args       Additional wp_nav_menu arguments
+     * @param array<string, mixed> $args Additional wp_nav_menu arguments
      */
     public static function render(string $location, array $args = []): void
     {

@@ -1,0 +1,246 @@
+/**
+ * Sign-in screen
+ *
+ * Stands alone: the screen is a document of its own (templates/auth), which
+ * loads this file and nothing else. Laid out as a poster: the club's photo
+ * under a navy veil with its name, and the form on a white panel beside it
+ * (below it on a narrow screen).
+ *
+ * @package Lemur
+ */
+
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-800.css';
+@import 'design-system/_tokens.css';
+@import 'design-system/_colors.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.auth {
+  --auth-gutter: clamp(1.5rem, 1rem + 3vw, 4rem);
+
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  margin: 0;
+  font-family: var(--fontFamily-sans);
+  font-size: var(--fontSize-base);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
+}
+
+.auth :is(a, button, input):focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+}
+
+.auth__poster {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: var(--spacing-3);
+  min-height: 14rem;
+  padding: var(--auth-gutter);
+  overflow: hidden;
+  color: var(--color-text-inverse);
+  background-color: var(--color-primary-800);
+
+  & a:focus-visible {
+    outline-color: var(--color-text-inverse);
+  }
+}
+
+.auth__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The veil: the photo shows through the navy ground of the poster. */
+  opacity: 0.35;
+}
+
+.auth__brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--spacing-3), 2vw, var(--spacing-5));
+  justify-self: start;
+  max-width: 100%;
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  font-weight: var(--fontWeight-extrabold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: inherit;
+
+  &:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.12em;
+  }
+}
+
+.auth__logo {
+  flex: none;
+  width: 1em;
+}
+
+.auth__wordmark {
+  width: clamp(8rem, 11vw + 4rem, 18rem);
+  min-width: 0;
+}
+
+.auth__logo,
+.auth__wordmark {
+  display: block;
+  height: auto;
+  filter: brightness(0) invert(1);
+}
+
+.auth__brand-name {
+  overflow-wrap: anywhere;
+}
+
+.auth__tagline {
+  position: relative;
+  max-width: 24ch;
+  margin: 0;
+  font-size: var(--fontSize-lg);
+  font-weight: var(--fontWeight-semibold);
+  line-height: 1.3;
+}
+
+.auth__panel {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--spacing-8);
+  padding: var(--auth-gutter);
+}
+
+.auth__form {
+  display: grid;
+  gap: var(--spacing-5);
+  align-self: center;
+  width: min(100%, 24rem);
+}
+
+.auth__title {
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--fontSize-3xl);
+  font-weight: var(--fontWeight-extrabold);
+  line-height: 1.08;
+  text-transform: uppercase;
+  color: var(--color-primary-600);
+}
+
+.auth__message {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+  color: var(--color-text-inverse);
+  background-color: var(--color-primary-800);
+}
+
+.auth__message--error {
+  background-color: var(--color-accent-700);
+}
+
+.auth__field {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+
+  label {
+    font-size: var(--fontSize-sm);
+    font-weight: var(--fontWeight-semibold);
+  }
+
+  input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: var(--spacing-3) var(--spacing-4);
+    font: inherit;
+    color: inherit;
+    background-color: var(--color-bg-secondary);
+    border: 2px solid var(--color-neutral-400);
+    border-radius: 0;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--color-bg-primary);
+      border-color: var(--color-primary-600);
+    }
+  }
+}
+
+.auth__check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  font-size: var(--fontSize-sm);
+
+  input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--color-primary-600);
+  }
+
+  input,
+  label {
+    cursor: pointer;
+  }
+}
+
+.auth__submit {
+  min-height: 3.25rem;
+  padding: var(--spacing-3) var(--spacing-6);
+  font: inherit;
+  font-weight: var(--fontWeight-semibold);
+  color: var(--color-text-inverse);
+  background-color: var(--color-bg-accent);
+  border: 0;
+  border-radius: var(--borderRadius-full);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-bg-accent-hover);
+  }
+}
+
+.auth__back {
+  justify-self: start;
+  padding-block: var(--spacing-2);
+  font-size: var(--fontSize-sm);
+  color: var(--color-primary-600);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Wide screen: poster and panel side by side, the panel a fixed column. */
+@media (min-width: 60rem) {
+  .auth {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(26rem, 36rem);
+  }
+
+  .auth__poster {
+    min-height: 100svh;
+  }
+}

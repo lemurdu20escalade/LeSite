@@ -1,53 +1,35 @@
 /**
  * Posts Grid Component
  *
- * Grid layout for blog post cards on archive pages.
+ * News listing: grid, post card, pagination and empty state.
  *
  * @package Lemur
  */
 
-/* ==========================================================================
-   Page Header
-   ========================================================================== */
-
-.page-header {
-  text-align: center;
-  margin-bottom: var(--spacing-12);
-  padding-top: var(--spacing-8);
+.posts-section {
+  padding-block: var(--section-space);
 }
 
-.page-header__title {
-  font-size: var(--fontSize-3xl);
-  font-weight: var(--fontWeight-bold);
-  color: var(--color-neutral-900);
-  margin-bottom: var(--spacing-4);
-}
-
-.page-header__intro {
-  max-width: 600px;
-  margin: 0 auto;
-  color: var(--color-neutral-600);
+/* The page intro comes from the editor as paragraphs. */
+.page-header__lead > :last-child {
+  margin-bottom: 0;
 }
 
 /* ==========================================================================
-   Posts Grid
+   Grid
    ========================================================================== */
 
 .posts-grid {
   display: grid;
-  gap: var(--spacing-8);
-  grid-template-columns: 1fr;
-}
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--grid-gap);
 
-@media (min-width: 640px) {
-  .posts-grid {
-    grid-template-columns: repeat(2, 1fr);
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (min-width: 1024px) {
-  .posts-grid {
-    grid-template-columns: repeat(3, 1fr);
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -56,151 +38,171 @@
    ========================================================================== */
 
 .post-card {
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--borderRadius-xl);
+  position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  transition: border-color var(--transition-base), transform var(--transition-base);
-}
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  background-color: var(--color-bg-primary);
+  transition: border-color var(--transition-base);
 
-.post-card:hover {
-  border-color: var(--color-primary-300);
-  transform: translateY(-4px);
-}
+  &:hover {
+    border-color: var(--color-primary-800);
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .post-card {
+  @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
 
-  .post-card:hover {
-    transform: none;
+.post-card__image {
+  /* Without it a portrait photo stretches the box past its ratio. */
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  background-color: var(--color-bg-secondary);
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
 
-/* Image */
-.post-card__image {
-  display: block;
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: var(--color-neutral-100);
-}
-
-.post-card__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--transition-base);
-}
-
-.post-card:hover .post-card__image img {
-  transform: scale(1.05);
-}
-
-/* Content */
 .post-card__content {
-  padding: var(--spacing-6);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-4) var(--spacing-5) var(--spacing-5);
 }
 
-/* Date */
 .post-card__date {
-  display: block;
-  font-size: var(--fontSize-sm);
-  color: var(--color-primary);
-  font-weight: var(--fontWeight-medium);
-  margin-bottom: var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
 }
 
-/* Title */
 .post-card__title {
-  font-size: var(--fontSize-lg);
-  font-weight: var(--fontWeight-semibold);
-  line-height: var(--lineHeight-snug);
-  margin-bottom: var(--spacing-3);
+  margin: var(--spacing-1) 0 var(--spacing-3);
+  font-size: 1.2rem;
+  line-height: 1.2;
 }
 
-.post-card__title a {
-  color: var(--color-neutral-900);
-  text-decoration: none;
-  transition: color var(--transition-base);
-}
-
-.post-card__title a:hover {
-  color: var(--color-primary);
-}
-
-/* Excerpt */
-.post-card__excerpt {
-  font-size: var(--fontSize-sm);
-  color: var(--color-neutral-600);
-  line-height: var(--lineHeight-relaxed);
-  margin-bottom: var(--spacing-4);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Link */
 .post-card__link {
+  color: var(--color-text-primary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.post-card__excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--spacing-4);
+  font-size: var(--fontSize-sm);
+  line-height: var(--lineHeight-relaxed);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.post-card__more {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
-  font-size: var(--fontSize-sm);
-  font-weight: var(--fontWeight-medium);
-  color: var(--color-primary);
-  text-decoration: none;
-  transition: gap var(--transition-base);
-}
-
-.post-card__link:hover {
   gap: var(--spacing-2);
+  margin-top: auto;
+  color: var(--color-primary-600);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+
+  & svg {
+    transition: transform var(--transition-base);
+  }
+
+  .post-card:hover & svg {
+    transform: translateX(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-card:hover & svg {
+      transform: none;
+    }
+  }
 }
 
 /* ==========================================================================
-   Pagination
+   Pagination (paginate_links and the_posts_pagination)
    ========================================================================== */
 
-.posts-pagination {
+.posts-pagination,
+.pagination .nav-links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--spacing-2);
   margin-top: var(--spacing-12);
-  padding-top: var(--spacing-8);
-  border-top: 1px solid var(--color-neutral-200);
 }
 
-.posts-pagination .page-numbers {
+.posts-pagination .page-numbers,
+.pagination .page-numbers {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 2.75rem;
+  height: 2.75rem;
   padding: 0 var(--spacing-3);
-  font-weight: var(--fontWeight-medium);
-  color: var(--color-neutral-600);
+  border: 1.5px solid var(--color-border-default);
+  border-radius: var(--borderRadius-full);
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-weight: var(--fontWeight-semibold);
   text-decoration: none;
-  background: var(--color-white);
-  border: 1px solid var(--color-neutral-200);
-  border-radius: var(--borderRadius-md);
-  transition: all var(--transition-base);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+
+  &:hover {
+    border-color: var(--color-primary-600);
+  }
+
+  &.current {
+    border-color: var(--color-primary-600);
+    background-color: var(--color-primary-600);
+    color: var(--color-text-inverse);
+  }
+
+  &.dots {
+    border-color: transparent;
+  }
 }
 
-.posts-pagination .page-numbers:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
+/* ==========================================================================
+   Empty state
+   ========================================================================== */
 
-.posts-pagination .page-numbers.current {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-white);
-}
-
-/* No posts message */
-.no-posts {
+.posts-empty {
+  margin-inline: auto;
   text-align: center;
-  padding: var(--spacing-12);
-  color: var(--color-neutral-500);
+
+  @media (min-width: 768px) {
+    max-width: calc(8 / 12 * 100% - 4 / 12 * var(--grid-gap));
+  }
+
+  @media (min-width: 1024px) {
+    max-width: calc(50% - var(--grid-gap) / 2);
+  }
+}
+
+.posts-empty__text {
+  font-size: var(--fontSize-lg);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }

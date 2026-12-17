@@ -9,25 +9,34 @@
 
 declare(strict_types=1);
 
-// Get upcoming events
-$events = lemur_get_upcoming_events(4);
+use Lemur\CustomPostTypes\Events;
+use Lemur\Fields\ThemeOptions;
 
-// Conditional section: only display if there's content
+// One full row of the three-column desktop grid.
+$events_count = 3;
+
+$events = lemur_get_upcoming_events($events_count);
+
 if (empty($events)) {
     return;
 }
 
-$events_archive_link = get_post_type_archive_link(\Lemur\CustomPostTypes\Events::POST_TYPE);
+$title = trim((string) carbon_get_theme_option(ThemeOptions::FIELD_HOME_ACTU_TITLE));
+$events_archive_link = get_post_type_archive_link(Events::POST_TYPE);
 ?>
 
-<section class="section section--actu section--alt" aria-labelledby="actu-title">
+<section class="home-section home-actu section-space"<?php echo $title !== '' ? ' aria-labelledby="actu-title"' : ''; ?>>
     <div class="container">
-        <header class="section__header">
-            <h2 id="actu-title" class="section__title"><?php esc_html_e('Actualités', 'lemur'); ?></h2>
+        <header class="home-section__header">
+            <div class="home-section__heading">
+                <?php if ($title !== '') : ?>
+                    <h2 id="actu-title" class="home-section__title"><?php echo esc_html($title); ?></h2>
+                <?php endif; ?>
+            </div>
             <?php if ($events_archive_link) : ?>
-                <a href="<?php echo esc_url($events_archive_link); ?>" class="section__more">
+                <a href="<?php echo esc_url($events_archive_link); ?>" class="home-section__more">
                     <?php esc_html_e('Toutes les actus', 'lemur'); ?>
-                    <?php lemur_the_ui_icon('arrow-right'); ?>
+                    <?php lemur_the_ui_icon('arrow-right', ['width' => 18, 'height' => 18]); ?>
                 </a>
             <?php endif; ?>
         </header>

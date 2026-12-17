@@ -205,3 +205,27 @@ img.error {
 .object-bottom {
   object-position: bottom;
 }
+
+/* Cover parallax: a photo filling a positioned, clipped box scrolls slower
+   than the page. It is a quarter taller than its box and starts raised by
+   that much, so sliding it down never uncovers the top edge. Browsers
+   without scroll timelines keep it still. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    img.cover-parallax {
+      position: absolute;
+      top: -25%;
+      height: 125%;
+      animation: cover-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/* 20% of the photo's height is the quarter of the box it overhangs. */
+@keyframes cover-drift {
+  to {
+    transform: translateY(20%);
+  }
+}

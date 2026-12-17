@@ -1,0 +1,21 @@
+.agenda-calendar {
+  padding-block: clamp(var(--spacing-6), 4vw, var(--spacing-12));
+}
+
+.agenda-calendar__intro {
+  max-inline-size: 64ch;
+  margin: var(--spacing-2) 0 0;
+}
+
+.agenda-calendar__frame {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(36rem, 80svh, 56.25rem);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-primary);
+}
+
+.agenda-calendar__link {
+  margin: var(--spacing-3) 0 0;
+  font-size: var(--fontSize-sm);
+}

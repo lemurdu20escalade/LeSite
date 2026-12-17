@@ -1,8 +1,6 @@
 <?php
 /**
- * HasDefaultTerms Trait
- *
- * Provides optimized default terms insertion for taxonomies.
+ * Default taxonomy terms, inserted once per taxonomy
  *
  * @package Lemur\CustomPostTypes\Traits
  */
@@ -11,15 +9,11 @@ declare(strict_types=1);
 
 namespace Lemur\CustomPostTypes\Traits;
 
-/**
- * Trait for CPTs that need default taxonomy terms
- */
 trait HasDefaultTerms
 {
     /**
-     * Insert default terms only once
-     *
-     * Uses an option flag to prevent repeated DB queries on every init.
+     * The option flag spares the term lookups on every init. A default term
+     * deleted by hand afterwards is therefore not recreated.
      *
      * @param string   $taxonomy      Taxonomy slug
      * @param string[] $default_terms Array of term names
@@ -41,15 +35,4 @@ trait HasDefaultTerms
         update_option($option_key, true, false); // autoload = false
     }
 
-    /**
-     * Reset terms installation flag
-     *
-     * Useful for testing or when terms need to be re-checked.
-     *
-     * @param string $taxonomy Taxonomy slug
-     */
-    public static function resetTermsFlag(string $taxonomy): void
-    {
-        delete_option("lemur_{$taxonomy}_terms_installed");
-    }
 }
