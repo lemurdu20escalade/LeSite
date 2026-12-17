@@ -2,7 +2,8 @@
 /**
  * Block: Values / Valeurs
  *
- * Displays the association values in a card grid.
+ * Displays the association values as a mosaic of coloured panels.
+ * Shares the `.values-mosaic` markup with the homepage section (sections/home-values.php).
  *
  * @package Lemur
  */
@@ -16,14 +17,13 @@ $title = $data['title'] ?? __('Nos valeurs', 'lemur');
 $intro = $data['intro'] ?? '';
 $values = $data['values'] ?? [];
 
-// Skip block if no values
 if (empty($values)) {
     return;
 }
 ?>
 
 <section
-    class="block-values"
+    class="block-values section-space"
     aria-labelledby="values-title-<?php echo esc_attr($index); ?>"
 >
     <div class="container">
@@ -41,14 +41,15 @@ if (empty($values)) {
             <?php endif; ?>
         </header>
 
-        <div class="block-values__grid">
+        <div class="values-mosaic">
             <?php foreach ($values as $value) : ?>
                 <article class="value-card">
-                    <?php if (!empty($value['icon'])) : ?>
-                        <div class="value-card__icon" aria-hidden="true">
-                            <?php echo esc_html($value['icon']); ?>
-                        </div>
-                    <?php endif; ?>
+                    <?php
+                    if (!empty($value['icon'])) {
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG built by the helper
+                        echo lemur_content_icon((string) $value['icon'], ['width' => 36, 'height' => 36, 'class' => 'value-card__icon']);
+                    }
+                    ?>
 
                     <?php if (!empty($value['title'])) : ?>
                         <h3 class="value-card__title">

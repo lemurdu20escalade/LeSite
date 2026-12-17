@@ -1,6 +1,8 @@
 <?php
 /**
- * Collective Card
+ * Row of a collective in the directory table, stacked as a card under 1024px.
+ *
+ * Expects $args['collective'] (WP_Post) and $args['domain'] (string).
  *
  * @package Lemur
  */
@@ -9,43 +11,40 @@ declare(strict_types=1);
 
 use Lemur\CustomPostTypes\Collectives;
 
-$collective_id = get_the_ID();
-$description = carbon_get_post_meta($collective_id, Collectives::FIELD_DESCRIPTION);
-$mailing_list = carbon_get_post_meta($collective_id, Collectives::FIELD_MAILING_LIST);
-$color = carbon_get_post_meta($collective_id, Collectives::FIELD_COLOR);
-$categories = get_the_terms($collective_id, Collectives::TAXONOMY);
+$collective = $args['collective'];
+$domain = $args['domain'];
 
-$border_style = $color ? "border-top-color: {$color};" : '';
+$description = trim(wp_strip_all_tags((string) carbon_get_post_meta($collective->ID, Collectives::FIELD_DESCRIPTION)));
+$contact = Collectives::contact($collective->ID);
+$mailing_list = $contact['list'];
+$list_address = $contact['list_address'];
+
+$role_class = 'collectifs-table__cell collectifs-table__cell--role';
+$list_class = 'collectifs-table__cell collectifs-table__cell--list';
+if ($description === '') {
+    $role_class .= ' collectifs-table__cell--empty';
+}
+if ($mailing_list === '') {
+    $list_class .= ' collectifs-table__cell--empty';
+}
 ?>
-
-<article class="collective-card" <?php echo $border_style ? 'style="' . esc_attr($border_style) . '"' : ''; ?>>
-    <div class="collective-card__content">
-        <header class="collective-card__header">
-            <h3 class="collective-card__title">
-                <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-            </h3>
-
-            <?php if ($categories && !is_wp_error($categories)) : ?>
-                <span class="collective-card__category">
-                    <?php echo esc_html($categories[0]->name); ?>
-                </span>
-            <?php endif; ?>
-        </header>
-
-        <?php if ($description) : ?>
-            <p class="collective-card__description">
-                <?php echo esc_html(wp_trim_words(wp_strip_all_tags($description), 20)); ?>
-            </p>
-        <?php endif; ?>
-
-        <footer class="collective-card__footer">
-            <?php if ($mailing_list) : ?>
-                <span class="collective-card__list"><?php echo esc_html($mailing_list); ?></span>
-            <?php endif; ?>
-
-            <a href="<?php the_permalink(); ?>" class="collective-card__link">
-                <?php esc_html_e('En savoir plus', 'lemur'); ?> &rarr;
-            </a>
-        </footer>
-    </div>
-</article>
+<tr class="collectifs-table__row">
+    <th scope="row" class="collectifs-table__cell collectifs-table__cell--name">
+        <a href="<?php echo esc_url(get_permalink($collective)); ?>" class="collectifs-table__link"><?php echo esc_html(get_the_title($collective)); ?></a>
+    </th>
+    <td class="collectifs-table__cell collectifs-table__cell--domain">
+        <span class="pill"><?php echo esc_html($domain); ?></span>
+    </td>
+    <td class="<?php echo esc_attr($role_class); ?>" data-label="<?php esc_attr_e('Rôle', 'lemur'); ?>">
+        <?php echo esc_html($description); ?>
+    </td>
+    <td class="<?php echo esc_attr($list_class); ?>" data-label="<?php esc_attr_e('Liste', 'lemur'); ?>">
+        <?php
+        if ($list_address !== '') {
+            lemur_the_email($list_address, strstr($list_address, '@', true) . '@', ['inline' => true]);
+        } elseif ($mailing_list !== '') {
+            echo esc_html($mailing_list . '@');
+        }
+        ?>
+    </td>
+</tr>

@@ -9,6 +9,9 @@
 
 declare(strict_types=1);
 
+use Lemur\Club\Places;
+use Lemur\Club\Schedule;
+
 $data = lemur_get_block_data();
 
 $title = $data['title'] ?? __('Contact', 'lemur');
@@ -19,12 +22,12 @@ $custom_content = $data['custom_content'] ?? '';
 
 $block_id = 'contact-' . lemur_get_block_index();
 
-// Get contact info from theme options
 $address = lemur_get_contact('address');
 $phone = lemur_get_contact('phone');
 $email = lemur_get_contact('email');
 $maps_url = lemur_get_contact('maps_url');
-$hours = lemur_get_option(\Lemur\Fields\ThemeOptions::FIELD_OPENING_HOURS);
+$main_place = Places::main();
+$hours_lines = $main_place ? Schedule::groupedLines($main_place[Places::KEY_SLOTS]) : [];
 $transport_lines = lemur_get_transport_lines();
 ?>
 
@@ -38,10 +41,7 @@ $transport_lines = lemur_get_transport_lines();
             <div class="block-contact__info">
                 <?php if ($address) : ?>
                     <div class="block-contact__item">
-                        <svg class="block-contact__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                            <circle cx="12" cy="10" r="3"/>
-                        </svg>
+                        <?php lemur_the_ui_icon('location', ['width' => 24, 'height' => 24, 'class' => 'block-contact__icon']); ?>
                         <div class="block-contact__item-content">
                             <h3 class="block-contact__item-title"><?php esc_html_e('Adresse', 'lemur'); ?></h3>
                             <?php if ($maps_url) : ?>
@@ -57,9 +57,7 @@ $transport_lines = lemur_get_transport_lines();
 
                 <?php if ($phone) : ?>
                     <div class="block-contact__item">
-                        <svg class="block-contact__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                        </svg>
+                        <?php lemur_the_ui_icon('phone', ['width' => 24, 'height' => 24, 'class' => 'block-contact__icon']); ?>
                         <div class="block-contact__item-content">
                             <h3 class="block-contact__item-title"><?php esc_html_e('Téléphone', 'lemur'); ?></h3>
                             <a href="tel:<?php echo esc_attr(lemur_format_phone_link($phone)); ?>">
@@ -71,12 +69,8 @@ $transport_lines = lemur_get_transport_lines();
 
                 <?php if ($email) : ?>
                     <div class="block-contact__item">
-                        <svg class="block-contact__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                            <polyline points="22,6 12,13 2,6"/>
-                        </svg>
                         <div class="block-contact__item-content">
-                            <h3 class="block-contact__item-title"><?php esc_html_e('Email', 'lemur'); ?></h3>
+                            <h3 class="block-contact__item-title"><?php esc_html_e('E-mail', 'lemur'); ?></h3>
                             <?php lemur_the_email($email, null, ['inline' => true]); ?>
                         </div>
                     </div>
@@ -84,12 +78,9 @@ $transport_lines = lemur_get_transport_lines();
 
                 <?php if ($show_transport && !empty($transport_lines)) : ?>
                     <div class="block-contact__item block-contact__item--transport">
-                        <svg class="block-contact__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <rect x="3" y="3" width="18" height="18" rx="2"/>
-                            <path d="M3 9h18M9 21V9"/>
-                        </svg>
+                        <?php lemur_the_ui_icon('tram-front', ['width' => 24, 'height' => 24, 'class' => 'block-contact__icon']); ?>
                         <div class="block-contact__item-content">
-                            <h3 class="block-contact__item-title"><?php esc_html_e('Transports', 'lemur'); ?></h3>
+                            <h3 class="block-contact__item-title"><?php esc_html_e('Accès', 'lemur'); ?></h3>
                             <div class="transport-lines">
                                 <?php foreach ($transport_lines as $line) : ?>
                                     <div class="transport-line">
@@ -110,11 +101,11 @@ $transport_lines = lemur_get_transport_lines();
                 <?php endif; ?>
             </div>
 
-            <?php if ($show_hours && $hours) : ?>
+            <?php if ($show_hours && !empty($hours_lines)) : ?>
                 <div class="block-contact__hours">
                     <h3 class="block-contact__hours-title"><?php esc_html_e('Horaires', 'lemur'); ?></h3>
                     <div class="block-contact__hours-content prose">
-                        <?php echo wp_kses_post($hours); ?>
+                        <p><?php echo implode('<br>', array_map('esc_html', $hours_lines)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each line escaped ?></p>
                     </div>
                 </div>
             <?php endif; ?>
@@ -135,11 +126,7 @@ $transport_lines = lemur_get_transport_lines();
                     class="btn btn--outline"
                 >
                     <?php esc_html_e('Voir sur la carte', 'lemur'); ?>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                        <polyline points="15 3 21 3 21 9"/>
-                        <line x1="10" y1="14" x2="21" y2="3"/>
-                    </svg>
+                    <?php lemur_the_ui_icon('external-link', ['width' => 16, 'height' => 16]); ?>
                 </a>
             </div>
         <?php endif; ?>

@@ -18,35 +18,32 @@ $category_filter = $data['category_filter'] ?? [];
 
 $block_id = 'events-' . lemur_get_block_index();
 
-// Build query args
 $args = [
-    'post_type' => 'evenement',
+    'post_type' => \Lemur\CustomPostTypes\Events::POST_TYPE,
     'posts_per_page' => $count,
     'post_status' => 'publish',
     'orderby' => 'meta_value',
-    'meta_key' => 'evenement_date',
+    'meta_key' => '_' . \Lemur\CustomPostTypes\Events::FIELD_DATE_START,
     'order' => $show_past ? 'DESC' : 'ASC',
 ];
 
-// Filter by date (future events only)
 if (!$show_past) {
     $args['meta_query'] = [
         [
-            'key' => 'evenement_date',
-            'value' => gmdate('Y-m-d'),
+            'key' => '_' . \Lemur\CustomPostTypes\Events::FIELD_DATE_START,
+            'value' => current_time('Y-m-d'),
             'compare' => '>=',
             'type' => 'DATE',
         ],
     ];
 }
 
-// Filter by category
 if (!empty($category_filter)) {
     $term_ids = array_column($category_filter, 'id');
     if (!empty($term_ids)) {
         $args['tax_query'] = [
             [
-                'taxonomy' => 'type-evenement',
+                'taxonomy' => \Lemur\CustomPostTypes\Events::TAXONOMY,
                 'field' => 'term_id',
                 'terms' => $term_ids,
             ],
@@ -71,8 +68,8 @@ if (!$events->have_posts()) {
         <div class="block-events__grid">
             <?php while ($events->have_posts()) : $events->the_post(); ?>
                 <?php
-                $event_date = get_post_meta(get_the_ID(), 'evenement_date', true);
-                $event_location = get_post_meta(get_the_ID(), 'evenement_lieu', true);
+                $event_date = get_post_meta(get_the_ID(), '_' . \Lemur\CustomPostTypes\Events::FIELD_DATE_START, true);
+                $event_location = get_post_meta(get_the_ID(), '_' . \Lemur\CustomPostTypes\Events::FIELD_LOCATION, true);
                 ?>
                 <article class="block-events__item">
                     <?php if (has_post_thumbnail()) : ?>
@@ -94,10 +91,7 @@ if (!$events->have_posts()) {
 
                         <?php if ($event_location) : ?>
                             <p class="block-events__location">
-                                <svg class="block-events__location-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                                    <circle cx="12" cy="10" r="3"/>
-                                </svg>
+                                <?php lemur_the_ui_icon('location', ['width' => 16, 'height' => 16, 'class' => 'block-events__location-icon']); ?>
                                 <?php echo esc_html($event_location); ?>
                             </p>
                         <?php endif; ?>

@@ -1,8 +1,6 @@
 <?php
 /**
- * Documents Library - Member Area
- *
- * Private document library with filtering by category and year.
+ * Member area: document library, filtered by category and year.
  *
  * @package Lemur
  */
@@ -16,11 +14,9 @@ use Lemur\MemberArea\Access\Capabilities;
 
 $can_edit = Capabilities::canEditDocuments();
 
-// Get filter params
 $current_category = isset($_GET['category']) ? sanitize_text_field($_GET['category']) : '';
 $current_year = isset($_GET['year']) ? (int) $_GET['year'] : 0;
 
-// Build query args
 $query_args = [];
 
 if (!empty($current_category)) {
@@ -45,7 +41,6 @@ if ($current_year > 0) {
 $documents = Documents::getDocuments($query_args);
 $categories = Documents::getCategories();
 
-// Get unique years
 $years = [];
 $all_docs = Documents::getDocuments();
 foreach ($all_docs as $doc) {
@@ -58,7 +53,6 @@ rsort($years);
 ?>
 
 <div class="member-documents">
-    <!-- Header -->
     <header class="documents__header">
         <div class="documents__title-group">
             <h1 class="documents__title"><?php esc_html_e('Documents', 'lemur'); ?></h1>
@@ -77,10 +71,8 @@ rsort($years);
         <?php endif; ?>
     </header>
 
-    <!-- Navigation -->
     <?php lemur_render_member_nav('documents'); ?>
 
-    <!-- Filters -->
     <div class="documents__filters">
         <div class="documents__filter">
             <label for="category-filter" class="documents__filter-label">
@@ -133,14 +125,12 @@ rsort($years);
         <?php endif; ?>
     </div>
 
-    <!-- Documents List -->
     <?php if (!empty($documents)): ?>
         <ul class="documents__list">
             <?php foreach ($documents as $document):
-                $file_id = carbon_get_post_meta($document->ID, Documents::FIELD_FILE);
-                $file_path = $file_id ? get_attached_file((int) $file_id) : null;
-                $file_ext = $file_path ? strtoupper(pathinfo($file_path, PATHINFO_EXTENSION)) : '';
-                $file_size = $file_path && file_exists($file_path) ? size_format(filesize($file_path)) : '';
+                $download = Documents::getDownloadDetails($document->ID);
+                $file_ext = $download['type'] ?? '';
+                $file_size = $download['size'] ?? '';
 
                 $description = carbon_get_post_meta($document->ID, Documents::FIELD_DESCRIPTION);
                 $doc_year = carbon_get_post_meta($document->ID, Documents::FIELD_YEAR);
@@ -150,7 +140,6 @@ rsort($years);
                 $terms = wp_get_post_terms($document->ID, Documents::TAXONOMY);
                 $category = !empty($terms) && !is_wp_error($terms) ? $terms[0]->name : '';
 
-                $download_url = rest_url('lemur/v1/download/' . $document->ID);
             ?>
                 <li class="documents__item" data-type="<?php echo esc_attr($file_ext); ?>">
                     <div class="documents__item-icon">
@@ -212,17 +201,19 @@ rsort($years);
                         </div>
                     </div>
 
-                    <a href="<?php echo esc_url($download_url . '?_wpnonce=' . wp_create_nonce('wp_rest')); ?>"
-                       class="documents__item-download"
-                       download
-                       title="<?php esc_attr_e('Télécharger', 'lemur'); ?>">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                            <polyline points="7 10 12 15 17 10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
-                        </svg>
-                        <span class="screen-reader-text"><?php esc_html_e('Télécharger', 'lemur'); ?></span>
-                    </a>
+                    <?php if ($download !== null): ?>
+                        <a href="<?php echo esc_url(add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $download['url'])); ?>"
+                           class="documents__item-download"
+                           download
+                           title="<?php esc_attr_e('Télécharger', 'lemur'); ?>">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span class="screen-reader-text"><?php esc_html_e('Télécharger', 'lemur'); ?></span>
+                        </a>
+                    <?php endif; ?>
 
                     <?php if ($can_edit): ?>
                         <a href="<?php echo esc_url(get_edit_post_link($document->ID)); ?>"

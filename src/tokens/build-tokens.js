@@ -11,28 +11,19 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// ES Module __dirname equivalent
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Configuration
 const CONFIG = {
   tokensPath: join(__dirname, 'tokens.json'),
   outputPath: join(__dirname, '../css/design-system/_tokens.css'),
 };
 
-/**
- * Flatten nested token object into flat key-value pairs
- *
- * @param {Object} obj - Token object to flatten
- * @param {string} prefix - Current prefix for keys
- * @returns {Object} Flattened tokens
- */
 function flattenTokens(obj, prefix = '') {
   let result = {};
 
   for (const [key, value] of Object.entries(obj)) {
-    // Skip $schema and other meta properties
+    // $-prefixed keys ($schema, $type...) are metadata, not tokens.
     if (key.startsWith('$')) {
       continue;
     }
@@ -41,10 +32,8 @@ function flattenTokens(obj, prefix = '') {
 
     if (value !== null && typeof value === 'object') {
       if (value.$value !== undefined) {
-        // This is a token leaf node
         result[newKey] = value.$value;
       } else {
-        // This is a nested object, recurse
         result = { ...result, ...flattenTokens(value, newKey) };
       }
     }
@@ -53,12 +42,6 @@ function flattenTokens(obj, prefix = '') {
   return result;
 }
 
-/**
- * Generate CSS from flattened tokens
- *
- * @param {Object} tokens - Flattened token object
- * @returns {string} CSS content
- */
 function generateCSS(tokens) {
   const lines = [
     '/* ============================================',
@@ -72,7 +55,6 @@ function generateCSS(tokens) {
     ':root {',
   ];
 
-  // Group tokens by category for better readability
   const categories = {};
 
   for (const [key, value] of Object.entries(tokens)) {
@@ -83,7 +65,6 @@ function generateCSS(tokens) {
     categories[category].push({ key, value });
   }
 
-  // Output tokens grouped by category
   for (const [category, categoryTokens] of Object.entries(categories)) {
     lines.push(`  /* ${category} */`);
     for (const { key, value } of categoryTokens) {
@@ -92,7 +73,6 @@ function generateCSS(tokens) {
     lines.push('');
   }
 
-  // Remove trailing empty line inside :root
   if (lines[lines.length - 1] === '') {
     lines.pop();
   }
@@ -103,19 +83,14 @@ function generateCSS(tokens) {
   return lines.join('\n');
 }
 
-/**
- * Main build function
- */
 function build() {
   console.log('[tokens] Starting build...');
 
-  // Check if tokens file exists
   if (!existsSync(CONFIG.tokensPath)) {
     console.error(`[tokens] Error: Tokens file not found at ${CONFIG.tokensPath}`);
     process.exit(1);
   }
 
-  // Read and parse tokens
   let tokensRaw;
   let tokens;
 
@@ -133,7 +108,6 @@ function build() {
     process.exit(1);
   }
 
-  // Flatten tokens
   const flatTokens = flattenTokens(tokens);
   const tokenCount = Object.keys(flatTokens).length;
 
@@ -142,16 +116,13 @@ function build() {
     process.exit(1);
   }
 
-  // Generate CSS
   const css = generateCSS(flatTokens);
 
-  // Ensure output directory exists
   const outputDir = dirname(CONFIG.outputPath);
   if (!existsSync(outputDir)) {
     mkdirSync(outputDir, { recursive: true });
   }
 
-  // Write CSS file
   try {
     writeFileSync(CONFIG.outputPath, css);
   } catch (error) {
@@ -163,5 +134,4 @@ function build() {
   console.log(`[tokens] Generated ${tokenCount} CSS custom properties`);
 }
 
-// Run build
 build();

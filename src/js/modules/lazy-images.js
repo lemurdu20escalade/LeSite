@@ -7,14 +7,8 @@
  * @package Lemur
  */
 
-/**
- * Initialize lazy image enhancements
- *
- * Adds fade-in effect to lazy-loaded images.
- * Images remain visible by default (CSS fallback) if JS fails.
- */
+/** Images stay visible by default (CSS) if this script never runs. */
 export function initLazyImages() {
-  // Get all lazy images
   const images = document.querySelectorAll('img[loading="lazy"]');
 
   images.forEach((img) => {
@@ -22,44 +16,27 @@ export function initLazyImages() {
   });
 }
 
-/**
- * Handle image load errors
- *
- * @param {HTMLImageElement} img - The image element that failed to load
- */
 function handleImageError(img) {
-  // Skip if already handled (prevent infinite loop)
+  // Once only: a placeholder that fails too would loop back here.
   if (img.dataset.errorHandled) {
     return;
   }
   img.dataset.errorHandled = 'true';
 
-  // Add error class for styling
   img.classList.add('error');
   img.classList.remove('loaded');
 
-  // Skip if fallback is disabled
   if (img.dataset.noFallback) {
     return;
   }
 
-  // Generate placeholder dimensions from attributes or defaults (ensure integers)
   const width = parseInt(img.width || img.getAttribute('width'), 10) || 400;
   const height = parseInt(img.height || img.getAttribute('height'), 10) || 300;
 
-  // Replace with placeholder SVG
   img.src = generatePlaceholder(width, height);
   img.classList.add('loaded');
 }
 
-/**
- * Generate a placeholder SVG data URI
- *
- * @param {number} width - Width in pixels
- * @param {number} height - Height in pixels
- * @param {string} color - Background color (hex)
- * @returns {string} Base64-encoded SVG data URI
- */
 function generatePlaceholder(width, height, color = '#e5e5e5') {
   // Validate hex color to prevent SVG injection
   if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) {
@@ -71,22 +48,14 @@ function generatePlaceholder(width, height, color = '#e5e5e5') {
   return 'data:image/svg+xml;base64,' + btoa(svg);
 }
 
-/**
- * Observe new images added to the DOM
- *
- * Useful for dynamically loaded content (e.g., infinite scroll, AJAX).
- */
 export function observeNewImages() {
-  // Create a MutationObserver to watch for new images
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       mutation.addedNodes.forEach((node) => {
-        // Check if the added node is an image
         if (node.nodeName === 'IMG' && node.loading === 'lazy') {
           setupLazyImage(node);
         }
 
-        // Check for images within added elements
         if (node.querySelectorAll) {
           const images = node.querySelectorAll('img[loading="lazy"]');
           images.forEach(setupLazyImage);
@@ -95,7 +64,6 @@ export function observeNewImages() {
     });
   });
 
-  // Start observing the document
   observer.observe(document.body, {
     childList: true,
     subtree: true,
@@ -104,32 +72,23 @@ export function observeNewImages() {
   return observer;
 }
 
-/**
- * Set up lazy loading enhancements for a single image
- *
- * @param {HTMLImageElement} img - The image element
- */
 function setupLazyImage(img) {
-  // Skip if already processed
   if (img.classList.contains('lazy-fade')) {
     return;
   }
 
-  // Add the fade class to enable CSS transitions
   img.classList.add('lazy-fade');
 
-  // If already loaded, mark as loaded immediately
+  // A cached image has already fired its load event.
   if (img.complete && img.naturalHeight !== 0) {
     img.classList.add('loaded');
     return;
   }
 
-  // Add loaded class when image loads
   img.addEventListener('load', () => {
     img.classList.add('loaded');
   });
 
-  // Handle load errors
   img.addEventListener('error', () => {
     handleImageError(img);
   });

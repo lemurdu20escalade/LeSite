@@ -1,0 +1,250 @@
+/* Carbon Fields boxes (modules/Admin/CarbonStyle.php): white, square, one accent.
+   Scope: `.postbox.carbon-box` only, on edit screens and on the theme options pages (same
+   classes on both); the rest of the WordPress admin is untouched.
+   Carbon Fields prints its sheets in the footer, AFTER these, with two-class selectors
+   (`.cf-container .cf-field`). Every selector here starts with `.postbox.carbon-box` (three
+   classes or more) and wins by specificity, never by order and never with `!important`.
+   `.cf-*` selectors are those of Carbon Fields 3.6: review them on each upgrade.
+   Colours, rules, radii and spacing come from palette.css (`--lemur-admin-*`). */
+
+/* The WordPress blue (buttons, checkboxes, focus) comes from these variables. */
+.postbox.carbon-box {
+  --wp-admin-theme-color: var(--lemur-admin-accent);
+  --wp-admin-theme-color-darker-10: var(--lemur-admin-accent-strong);
+  --wp-admin-theme-color-darker-20: var(--lemur-admin-accent-strong);
+
+  border: var(--lemur-admin-rule);
+  border-radius: var(--lemur-admin-radius-frame);
+  background: var(--lemur-admin-surface);
+  box-shadow: none;
+  color: var(--lemur-admin-ink);
+}
+
+/* --- Box title --- */
+.postbox.carbon-box .postbox-header {
+  border-bottom: var(--lemur-admin-rule);
+}
+
+/* #poststuff: WordPress sets the box title and body through an id selector. */
+#poststuff .postbox.carbon-box .postbox-header .hndle {
+  padding: var(--lemur-admin-space-3) var(--lemur-admin-pad-x);
+  font-size: var(--lemur-admin-text-title);
+  font-weight: var(--lemur-admin-weight-strong);
+  color: var(--lemur-admin-ink-strong);
+}
+
+#poststuff .postbox.carbon-box .inside {
+  margin: 0;
+  padding: 0;
+}
+
+/* --- Container tabs: flat, underlined --- */
+.postbox.carbon-box .cf-container__tabs {
+  padding: 0;
+  border-bottom: var(--lemur-admin-rule);
+  background: var(--lemur-admin-surface);
+}
+
+.postbox.carbon-box .cf-container__tabs-list {
+  gap: 0 var(--lemur-admin-pad-x);
+  margin: 0;
+  padding: 0 var(--lemur-admin-pad-x);
+}
+
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item {
+  margin: 0;
+  border: 0;
+  border-bottom: var(--lemur-admin-marker-width) solid transparent;
+  background: none;
+}
+
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item button {
+  padding: var(--lemur-admin-pad-y) 0 var(--lemur-admin-space-3);
+  font-size: var(--lemur-admin-text-input);
+  color: var(--lemur-admin-ink-soft);
+}
+
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item:hover {
+  background: none;
+}
+
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item:hover button,
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item--current button {
+  color: var(--lemur-admin-ink-strong);
+}
+
+/* Current tab: bold and underlined, two signals that do not rely on colour. */
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item--current {
+  border-bottom-color: var(--lemur-admin-accent);
+  background: none;
+}
+
+.postbox.carbon-box .cf-container__tabs-list .cf-container__tabs-item--current button {
+  font-weight: var(--lemur-admin-weight-strong);
+}
+
+/* Tabs of a page follow its sections from top to bottom, the number says so. Not on the
+   options pages, whose tabs are not a sequence. */
+.postbox.carbon-box .cf-container-post-meta .cf-container__tabs-list {
+  counter-reset: lemur-admin-section;
+}
+
+.postbox.carbon-box .cf-container-post-meta .cf-container__tabs-item button::before {
+  counter-increment: lemur-admin-section;
+  content: counter(lemur-admin-section, decimal-leading-zero);
+  margin-right: var(--lemur-admin-space-2);
+  font-size: var(--lemur-admin-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.postbox.carbon-box :is(button, a, input, select, textarea):focus-visible {
+  outline: var(--lemur-admin-focus-outline);
+  outline-offset: var(--lemur-admin-focus-offset);
+  box-shadow: none;
+}
+
+/* --- Fields --- */
+/* Every field carries its top rule, so fields sharing a row line up; the first row draws its
+   rule over the one of the tabs or of the box title instead of doubling it. */
+.postbox.carbon-box .cf-container__fields {
+  margin: -1px 0 0;
+}
+
+.postbox.carbon-box .cf-field {
+  padding: var(--lemur-admin-pad-y) var(--lemur-admin-pad-x);
+  border: 0;
+}
+
+.postbox.carbon-box .cf-container__fields > .cf-field {
+  border-top: var(--lemur-admin-rule);
+}
+
+.postbox.carbon-box .cf-field__label {
+  margin-bottom: var(--lemur-admin-space-2);
+  padding: 0;
+  font-size: var(--lemur-admin-text);
+  font-weight: var(--lemur-admin-weight-strong);
+  line-height: var(--lemur-admin-leading);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-field__help {
+  max-width: var(--lemur-admin-measure);
+  margin-top: var(--lemur-admin-space-2);
+  font-size: var(--lemur-admin-text);
+  font-style: normal;
+  line-height: var(--lemur-admin-leading);
+  color: var(--lemur-admin-ink-soft);
+}
+
+.postbox.carbon-box :is(.cf-text__input, .cf-textarea__input, .cf-select__input) {
+  border: var(--lemur-admin-rule-field);
+  border-radius: var(--lemur-admin-radius-frame);
+  background-color: var(--lemur-admin-surface);
+  box-shadow: none;
+  font-size: var(--lemur-admin-text-input);
+  line-height: var(--lemur-admin-leading);
+  color: var(--lemur-admin-ink);
+}
+
+.postbox.carbon-box :is(.cf-text__input, .cf-textarea__input) {
+  padding: var(--lemur-admin-space-2) var(--lemur-admin-space-3);
+}
+
+.postbox.carbon-box :is(.cf-text__input, .cf-textarea__input, .cf-select__input):focus {
+  border-color: var(--lemur-admin-accent);
+}
+
+.postbox.carbon-box ::placeholder {
+  color: var(--lemur-admin-ink-soft);
+  opacity: 1;
+}
+
+/* --- Section heading inside a box (`separator` field) --- */
+.postbox.carbon-box .cf-separator {
+  padding-block: var(--lemur-admin-space-3);
+  background: var(--lemur-admin-surface-soft);
+}
+
+.postbox.carbon-box .cf-separator h3 {
+  margin: 0;
+  padding: 0;
+  font-size: var(--lemur-admin-text);
+  font-weight: var(--lemur-admin-weight-strong);
+  line-height: var(--lemur-admin-leading);
+  color: var(--lemur-admin-ink-strong);
+}
+
+/* --- Orientation note (`html` field built by CarbonStyle::note()) --- */
+.postbox.carbon-box .lemur-admin-note {
+  max-width: var(--lemur-admin-measure);
+  margin: 0;
+  padding-left: var(--lemur-admin-space-3);
+  border-left: var(--lemur-admin-marker-width) solid var(--lemur-admin-ink-strong);
+  font-size: var(--lemur-admin-text);
+  line-height: var(--lemur-admin-leading);
+  color: var(--lemur-admin-ink);
+}
+
+/* --- Buttons (choose an image, a file, a date): the pill of the site ---
+   `.wp-core-ui`: the core button sheet targets `.wp-core-ui .button` and would win otherwise.
+   Small text and padding: the image button has to fit the 130px drop zone of Carbon Fields. */
+.wp-core-ui .postbox.carbon-box :is(.cf-file__browse, .cf-datetime__button) {
+  padding: 0 var(--lemur-admin-space-2);
+  border: 1px solid var(--lemur-admin-ink-strong);
+  border-radius: var(--lemur-admin-radius-control);
+  background: var(--lemur-admin-surface);
+  box-shadow: none;
+  font-size: var(--lemur-admin-text-small);
+  font-weight: var(--lemur-admin-weight-strong);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.wp-core-ui .postbox.carbon-box :is(.cf-file__browse, .cf-datetime__button):hover {
+  background: var(--lemur-admin-ink-strong);
+  color: var(--lemur-admin-on-accent);
+}
+
+/* The colour button keeps its square swatch: a pill would clip it. */
+.wp-core-ui .postbox.carbon-box .cf-color__toggle {
+  border: var(--lemur-admin-rule-field);
+  border-radius: var(--lemur-admin-radius-frame);
+  background: var(--lemur-admin-surface);
+  box-shadow: none;
+  color: var(--lemur-admin-ink);
+}
+
+.postbox.carbon-box .cf-color__reset {
+  color: var(--lemur-admin-ink-soft);
+}
+
+/* --- Images and files --- */
+.postbox.carbon-box .cf-file__inner,
+.postbox.carbon-box .cf-file__content,
+.postbox.carbon-box .cf-file__name {
+  border-color: var(--lemur-admin-line-field);
+}
+
+.postbox.carbon-box .cf-file__preview {
+  background: var(--lemur-admin-surface-soft);
+  box-shadow: none;
+}
+
+.postbox.carbon-box .lemur-admin-logo-on-dark .cf-file__preview {
+  background: var(--lemur-admin-ink);
+}
+
+.postbox.carbon-box .cf-file__name {
+  background: var(--lemur-admin-surface-soft);
+  font-size: var(--lemur-admin-text-small);
+}
+
+/* --- Rich text editors: framed like the inputs --- */
+.postbox.carbon-box .cf-rich-text .wp-editor-container {
+  border: var(--lemur-admin-rule-field);
+}
+
+.postbox.carbon-box .cf-rich-text .mce-toolbar-grp {
+  border-bottom: var(--lemur-admin-rule);
+  background: var(--lemur-admin-surface-soft);
+}

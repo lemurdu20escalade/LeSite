@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Security Headers
+ * HTTP security headers
  *
  * @package Lemur\Security
  */
@@ -10,24 +10,16 @@ declare(strict_types=1);
 
 namespace Lemur\Security;
 
-/**
- * Configures HTTP security headers
- */
+use Lemur\Club\ScheduleAccess;
+use Lemur\Fields\Pages\AgendaPage;
+use Lemur\Fields\Pages\TopoPage;
+
 class Headers
 {
-    /**
-     * Headers to send
-     */
     private array $headers = [];
 
-    /**
-     * Whether HTTPS is enabled
-     */
     private bool $isHttps;
 
-    /**
-     * Initialize the module
-     */
     public static function init(): void
     {
         $instance = new self();
@@ -36,18 +28,13 @@ class Headers
         add_action('send_headers', [$instance, 'sendSecurityHeaders'], 10);
         add_action('admin_init', [$instance, 'sendAdminHeaders'], 10);
 
-        // Admin notice for HTTPS check
         if (current_user_can('manage_options')) {
             add_action('admin_notices', [$instance, 'checkHttpsNotice'], 10);
         }
     }
 
-    /**
-     * Send security headers on frontend
-     */
     public function sendSecurityHeaders(): void
     {
-        // Don't send headers on admin
         if (is_admin()) {
             return;
         }
@@ -61,66 +48,43 @@ class Headers
         }
     }
 
-    /**
-     * Additional headers for admin
-     */
     public function sendAdminHeaders(): void
     {
-        // Stricter X-Frame-Options in admin
+        // Unlike the front end, the admin is never framed, not even by the site itself.
         header('X-Frame-Options: DENY');
     }
 
-    /**
-     * Build the headers list
-     */
     private function buildHeaders(): void
     {
         $this->headers = [
-            // Prevent MIME type sniffing
             'X-Content-Type-Options' => 'nosniff',
-
-            // Clickjacking protection
             'X-Frame-Options' => 'SAMEORIGIN',
-
-            // XSS browser protection (legacy)
             'X-XSS-Protection' => '1; mode=block',
-
-            // Referrer control
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-
-            // Browser feature permissions
             'Permissions-Policy' => $this->getPermissionsPolicy(),
-
-            // Content Security Policy
             'Content-Security-Policy' => $this->getContentSecurityPolicy(),
-
-            // Cross-Origin policies
-            'Cross-Origin-Opener-Policy' => 'same-origin',
             'Cross-Origin-Resource-Policy' => 'same-origin',
         ];
 
-        // HSTS only on HTTPS
+        // Browsers require a secure context for COOP and HTTPS for HSTS.
         if ($this->isHttps) {
-            $this->headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains; preload';
+            $this->headers['Cross-Origin-Opener-Policy'] = 'same-origin';
+            $this->headers['Strict-Transport-Security'] = 'max-age=31536000';
         }
 
-        // Cache control based on login status
-        if (is_user_logged_in()) {
+        // Pages are always revalidated: a cached page keeps pointing at hashed
+        // assets that the next deployment deletes, and comes back unstyled.
+        if (is_user_logged_in() || wp_get_environment_type() !== 'production') {
             $this->headers['Cache-Control'] = 'private, no-cache, no-store, must-revalidate';
             $this->headers['Pragma'] = 'no-cache';
         } else {
-            // Allow some caching for visitors
-            $this->headers['Cache-Control'] = 'public, max-age=3600';
+            $this->headers['Cache-Control'] = 'public, no-cache';
         }
     }
 
-    /**
-     * Generate Permissions-Policy header
-     */
     private function getPermissionsPolicy(): string
     {
         $policies = [
-            // Disable unused features
             'accelerometer' => '()',
             'autoplay' => '(self)',
             'camera' => '()',
@@ -152,9 +116,6 @@ class Headers
         return implode(', ', $parts);
     }
 
-    /**
-     * Generate Content-Security-Policy header
-     */
     private function getContentSecurityPolicy(): string
     {
         $site_url = home_url();
@@ -164,50 +125,36 @@ class Headers
             'default-src' => ["'self'"],
             'script-src' => [
                 "'self'",
-                "'unsafe-inline'", // Required for Alpine.js x-data inline
-                "'unsafe-eval'",   // May be needed for some libraries
-                'https://www.googletagmanager.com',
-                'https://www.google-analytics.com',
+                "'unsafe-inline'",
+                "'unsafe-eval'",   // Alpine.js (standard build) evaluates directives with new Function()
             ],
-            'style-src' => [
-                "'self'",
-                "'unsafe-inline'", // Required for inline styles
-                'https://fonts.googleapis.com',
-            ],
-            'img-src' => [
-                "'self'",
-                'data:',
-                'https:',
-                'https://www.google-analytics.com',
-            ],
-            'font-src' => [
-                "'self'",
-                'https://fonts.gstatic.com',
-            ],
-            'connect-src' => [
-                "'self'",
-                'https://www.google-analytics.com',
-            ],
+            'style-src' => ["'self'", "'unsafe-inline'"],
+            'img-src' => ["'self'", 'data:', 'https:'],
+            'font-src' => ["'self'"],
+            'connect-src' => array_values(array_filter(["'self'", ScheduleAccess::origin()])),
             'frame-src' => [
                 "'self'",
-                'https://www.google.com', // For reCAPTCHA
-                'https://www.youtube.com', // For videos
+                AgendaPage::EMBED_ORIGIN,
+                TopoPage::EMBED_ORIGIN,
             ],
             'frame-ancestors' => ["'self'"],
             'form-action' => ["'self'"],
             'base-uri' => ["'self'"],
             'object-src' => ["'none'"],
-            'upgrade-insecure-requests' => [],
         ];
 
-        // Add Vite dev server in dev mode
+        // Over plain HTTP (local dev) this directive makes the browser
+        // request every asset over HTTPS, which nothing serves.
+        if ($this->isHttps) {
+            $directives['upgrade-insecure-requests'] = [];
+        }
+
         if ($vite_dev_url && defined('LEMUR_DEV_MODE') && LEMUR_DEV_MODE) {
             $directives['script-src'][] = $vite_dev_url;
             $directives['connect-src'][] = $vite_dev_url;
             $directives['connect-src'][] = str_replace('http:', 'ws:', $vite_dev_url);
         }
 
-        // Build CSP string
         $csp_parts = [];
         foreach ($directives as $directive => $values) {
             if (empty($values)) {
@@ -220,12 +167,8 @@ class Headers
         return implode('; ', $csp_parts);
     }
 
-    /**
-     * Display admin notice if not using HTTPS
-     */
     public function checkHttpsNotice(): void
     {
-        // Only on dashboard
         $screen = get_current_screen();
         if ($screen === null || $screen->id !== 'dashboard') {
             return;
@@ -240,32 +183,4 @@ class Headers
         }
     }
 
-    /**
-     * Test headers (for admin page)
-     */
-    public static function testHeaders(): array
-    {
-        $url = home_url('/');
-        $response = wp_remote_head($url, ['sslverify' => false]);
-
-        if (is_wp_error($response)) {
-            return ['error' => $response->get_error_message()];
-        }
-
-        $headers = wp_remote_retrieve_headers($response);
-        $required_headers = [
-            'x-content-type-options',
-            'x-frame-options',
-            'x-xss-protection',
-            'referrer-policy',
-            'content-security-policy',
-        ];
-
-        $results = [];
-        foreach ($required_headers as $header) {
-            $results[$header] = isset($headers[$header]) ? $headers[$header] : 'MISSING';
-        }
-
-        return $results;
-    }
 }

@@ -1,7 +1,7 @@
 /**
  * Navigation Components
  *
- * Header, menu, and navigation styles with sticky behavior.
+ * Site header, primary navigation, submenu and mobile panel.
  *
  * @package Lemur
  */
@@ -11,6 +11,8 @@
    ========================================================================== */
 
 .site-header {
+    --site-header-rule: 1px;
+
     position: fixed;
     top: 0;
     left: 0;
@@ -18,20 +20,42 @@
     z-index: var(--zIndex-header);
     height: var(--header-height);
     background-color: var(--color-bg-primary);
-    border-bottom: 1px solid var(--color-border-default);
+    border-bottom: var(--site-header-rule) solid var(--color-text-primary);
     transition: transform var(--transition-base);
 }
 
-.site-header--hidden {
+/* Scrolled away, the header must come back when keyboard focus enters it. */
+.site-header--hidden:not(:focus-within) {
     transform: translateY(-100%);
+}
+
+/* Where sticky elements rest: under the header, or at the top of the viewport
+   once the header has slid away, so no empty band is left above them. */
+:root {
+    --sticky-top: var(--header-height);
+
+    @media (max-width: 1023px) {
+        --header-height: 64px;
+    }
+
+    @media (max-width: 767px) {
+        --header-height: 56px;
+    }
+}
+
+:root:has(.site-header--hidden:not(:focus-within)) {
+    --sticky-top: 0px;
 }
 
 .site-header__container {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     height: 100%;
-    gap: var(--spacing-4);
+    gap: var(--spacing-3);
+
+    @media (min-width: 1024px) {
+        gap: var(--spacing-6);
+    }
 }
 
 /* Spacer for fixed header */
@@ -46,8 +70,9 @@ body {
 .site-header__logo {
     display: flex;
     align-items: center;
-    gap: var(--spacing-2);
+    gap: var(--spacing-3);
     flex-shrink: 0;
+    min-height: 44px;
     text-decoration: none;
     color: var(--color-text-primary);
 }
@@ -55,12 +80,29 @@ body {
 .site-header__logo-img {
     height: 48px;
     width: auto;
+
+    @media (max-width: 767px) {
+        height: 34px;
+    }
+}
+
+/* Keep the capitals at 22 px on desktop and 18 px on mobile, above the tail of the R. */
+.site-header__wordmark {
+    height: 27px;
+    width: auto;
+    /* Center the capitals with the pictogram while the tail of the R hangs below. */
+    translate: 0 4.8%;
+
+    @media (max-width: 767px) {
+        height: 22px;
+    }
 }
 
 .site-header__logo-text {
-    font-family: var(--fontFamily-heading);
     font-size: var(--fontSize-xl);
     font-weight: var(--fontWeight-bold);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -71,110 +113,140 @@ body {
     display: none;
 
     @media (min-width: 1024px) {
-        display: block;
+        display: flex;
         flex: 1;
-        margin-left: var(--spacing-8);
+        align-self: stretch;
+        justify-content: center;
     }
 }
 
+/* Items are tabs as tall as the header. A flat red bar on the header's bottom
+   rule marks the current page; hover and keyboard focus color the label. */
 .nav-menu {
     display: flex;
-    align-items: center;
-    gap: var(--spacing-1);
+    align-items: stretch;
+    gap: var(--spacing-2);
     margin: 0;
     padding: 0;
+    list-style: none;
 }
 
 .nav-menu__item {
     position: relative;
 }
 
+.nav-menu__item--top {
+    display: flex;
+    align-items: stretch;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 calc(var(--site-header-rule) * -1);
+        height: 4px;
+        background-color: var(--color-marker);
+        opacity: 0;
+    }
+
+    &:where(.is-active, .is-active-parent)::after {
+        opacity: 1;
+    }
+
+    &:is(:hover, :has(> :focus-visible, > .nav-menu__toggle[aria-expanded="true"])) > :where(.nav-menu__link, .nav-menu__toggle) {
+        color: var(--color-accent-700);
+    }
+}
+
 .nav-menu__link {
     display: flex;
     align-items: center;
-    gap: var(--spacing-1);
-    padding: var(--spacing-2) var(--spacing-3);
-    font-size: var(--fontSize-base);
-    font-weight: var(--fontWeight-medium);
+    padding-inline: var(--spacing-3);
+    font-size: var(--fontSize-sm);
+    font-weight: var(--fontWeight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
     color: var(--color-text-primary);
     text-decoration: none;
-    border-radius: var(--borderRadius-md);
-    transition:
-        background-color var(--transition-fast),
-        color var(--transition-fast);
-
-    &:hover,
-    &:focus {
-        background-color: var(--color-bg-secondary);
-        color: var(--color-primary-600);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--color-border-focus);
-        outline-offset: 2px;
-    }
+    transition: color var(--transition-fast);
 }
 
-.nav-menu__link.is-active,
-.nav-menu__link[aria-current="page"] {
-    color: var(--color-primary-600);
-    background-color: var(--color-primary-50);
-}
-
-/* Chevron indicator */
-.nav-menu__chevron {
+.nav-menu__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    width: 28px;
+    min-width: 28px;
+    margin-left: calc(-1 * var(--spacing-2));
+    padding: 0;
+    color: var(--color-text-primary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+
+.nav-menu__chevron {
     transition: transform var(--transition-fast);
 }
 
-.nav-menu__item.has-submenu:hover .nav-menu__chevron,
-.nav-menu__item.has-submenu:focus-within .nav-menu__chevron {
+.nav-menu__toggle[aria-expanded="true"] .nav-menu__chevron {
     transform: rotate(180deg);
 }
 
 /* ==========================================================================
-   Submenu (Dropdown)
+   Submenu
    ========================================================================== */
 
 .sub-menu {
+    --sub-menu-drop: 1.125rem;
+
     position: absolute;
-    top: 100%;
+    /* Opens just under the label, over the lower part of the header, instead
+       of hanging from the header's bottom edge far below the word. */
+    top: calc(50% + var(--sub-menu-drop));
     left: 0;
-    min-width: 200px;
-    padding: var(--spacing-2) 0;
+    z-index: 1;
+    min-width: 16rem;
     margin: 0;
+    padding: 0;
+    list-style: none;
     background-color: var(--color-bg-primary);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--borderRadius-md);
+    border: var(--site-header-rule) solid var(--color-text-primary);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-8px);
     transition:
         opacity var(--transition-fast),
-        visibility var(--transition-fast),
-        transform var(--transition-fast);
+        visibility var(--transition-fast);
 }
 
-.nav-menu__item.has-submenu:hover > .sub-menu,
-.nav-menu__item.has-submenu:focus-within > .sub-menu {
+.nav-menu__toggle[aria-expanded="true"] + .sub-menu {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0);
 }
 
-.sub-menu .nav-menu__item {
-    display: block;
-}
+/* Desktop panel only: the mobile menu reuses .sub-menu. Second-level links are
+   set in sentence case so the two levels never read as the same rank. */
+.nav-menu .sub-menu .nav-menu__link {
+    padding: var(--spacing-3) var(--spacing-5);
+    font-size: var(--fontSize-base);
+    font-weight: var(--fontWeight-medium);
+    letter-spacing: normal;
+    text-transform: none;
+    transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
 
-.sub-menu .nav-menu__link {
-    display: block;
-    padding: var(--spacing-2) var(--spacing-4);
-    border-radius: 0;
-
-    &:hover,
-    &:focus {
-        background-color: var(--color-bg-secondary);
+    &:hover {
+        color: var(--color-text-inverse);
+        background-color: var(--color-bg-inverse);
     }
+}
+
+.nav-menu .sub-menu .nav-menu__item.is-active > .nav-menu__link:not(:hover) {
+    font-weight: var(--fontWeight-semibold);
+    box-shadow: inset 4px 0 0 var(--color-marker);
 }
 
 /* ==========================================================================
@@ -185,14 +257,22 @@ body {
     display: flex;
     align-items: center;
     gap: var(--spacing-2);
+    margin-left: auto;
 }
 
+/* Under 640px the button lives in the mobile panel, so the burger stays on screen. */
 .site-header__cta {
+    display: none;
     white-space: nowrap;
+
+    @media (min-width: 640px) {
+        display: inline-flex;
+    }
 }
 
 .site-header__member-btn {
     display: none;
+    white-space: nowrap;
 
     @media (min-width: 768px) {
         display: inline-flex;
@@ -205,16 +285,16 @@ body {
 
 .site-header__burger {
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 5px;
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     padding: var(--spacing-2);
     background: none;
     border: none;
-    border-radius: var(--borderRadius-md);
+    border-radius: var(--borderRadius-full);
+    color: var(--color-text-primary);
     cursor: pointer;
     transition: background-color var(--transition-fast);
 
@@ -222,61 +302,37 @@ body {
         background-color: var(--color-bg-secondary);
     }
 
-    &:focus-visible {
-        outline: 2px solid var(--color-border-focus);
-        outline-offset: 2px;
-    }
-
     @media (min-width: 1024px) {
         display: none;
     }
 }
 
-.burger-line {
-    display: block;
-    width: 24px;
-    height: 2px;
-    background-color: var(--color-text-primary);
-    border-radius: 1px;
-    transition:
-        transform var(--transition-base),
-        opacity var(--transition-base);
-}
-
-/* Burger animation when open */
-.site-header--mobile-open .burger-line:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
-}
-
-.site-header--mobile-open .burger-line:nth-child(2) {
-    opacity: 0;
-}
-
-.site-header--mobile-open .burger-line:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
+.site-header__burger[aria-expanded="false"] .site-header__burger-close,
+.site-header__burger[aria-expanded="true"] .site-header__burger-open {
+    display: none;
 }
 
 /* ==========================================================================
-   Mobile Menu
+   Mobile Panel
    ========================================================================== */
 
 .site-header__mobile-menu {
-    position: fixed;
-    top: var(--header-height);
+    position: absolute;
+    top: calc(100% + var(--site-header-rule));
     left: 0;
     right: 0;
-    bottom: 0;
-    z-index: var(--zIndex-sticky);
-    background-color: var(--color-bg-primary);
-    padding: var(--spacing-4);
+    max-height: calc(100dvh - var(--header-height));
+    padding: var(--spacing-4) var(--page-gutter);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-bg-primary);
+    border-bottom: var(--site-header-rule) solid var(--color-text-primary);
 
     @media (min-width: 1024px) {
         display: none !important;
     }
 }
 
-/* Mobile menu transitions */
 .mobile-menu-enter {
     transition: opacity var(--transition-base), transform var(--transition-base);
 }
@@ -305,60 +361,59 @@ body {
     transform: translateY(-16px);
 }
 
-/* Mobile navigation menu */
-.mobile-nav-menu {
+.mobile-nav-menu,
+.mobile-nav-menu .sub-menu {
+    display: grid;
+    gap: var(--spacing-1);
     margin: 0;
     padding: 0;
-}
-
-.mobile-nav-menu li {
-    margin-bottom: var(--spacing-1);
+    list-style: none;
 }
 
 .mobile-nav-menu a {
-    display: block;
-    padding: var(--spacing-3) var(--spacing-4);
-    font-size: var(--fontSize-lg);
-    font-weight: var(--fontWeight-medium);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--spacing-2) var(--spacing-4);
+    font-size: var(--fontSize-xl);
+    font-weight: var(--fontWeight-semibold);
     color: var(--color-text-primary);
     text-decoration: none;
-    border-radius: var(--borderRadius-md);
+    border-radius: var(--borderRadius-lg);
     transition: background-color var(--transition-fast);
 
-    &:hover,
-    &:focus {
+    &:hover {
         background-color: var(--color-bg-secondary);
     }
 }
 
-.mobile-nav-menu .current-menu-item > a,
 .mobile-nav-menu a[aria-current="page"] {
-    color: var(--color-primary-600);
-    background-color: var(--color-primary-50);
+    background-color: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
 }
 
-/* Mobile submenu */
+/* The panel reuses .sub-menu, which is a floating panel in the desktop navigation. */
 .mobile-nav-menu .sub-menu {
     position: static;
     min-width: 0;
-    padding: 0;
-    padding-left: var(--spacing-4);
     margin-top: var(--spacing-1);
+    padding-left: var(--spacing-6);
     background: none;
+    border: none;
     border-radius: 0;
-    box-shadow: none;
     opacity: 1;
     visibility: visible;
     transform: none;
 }
 
 .mobile-nav-menu .sub-menu a {
-    font-size: var(--fontSize-base);
-    padding: var(--spacing-2) var(--spacing-4);
+    font-size: var(--fontSize-lg);
+    font-weight: var(--fontWeight-medium);
 }
 
-/* Mobile member section */
-.mobile-nav-member {
+.mobile-nav-actions {
+    display: grid;
+    gap: var(--spacing-3);
     margin-top: var(--spacing-6);
     padding-top: var(--spacing-6);
     border-top: 1px solid var(--color-border-default);
@@ -370,46 +425,4 @@ body {
 
 [x-cloak] {
     display: none !important;
-}
-
-/* ==========================================================================
-   Breadcrumb
-   ========================================================================== */
-
-.breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-2);
-    font-size: var(--fontSize-sm);
-    color: var(--color-text-muted);
-}
-
-.breadcrumb__item {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-2);
-
-    &::after {
-        content: '/';
-        color: var(--color-text-muted);
-    }
-
-    &:last-child::after {
-        display: none;
-    }
-}
-
-.breadcrumb__link {
-    color: var(--color-text-secondary);
-    text-decoration: none;
-
-    &:hover {
-        color: var(--color-primary-600);
-        text-decoration: underline;
-    }
-}
-
-.breadcrumb__current {
-    color: var(--color-text-primary);
 }

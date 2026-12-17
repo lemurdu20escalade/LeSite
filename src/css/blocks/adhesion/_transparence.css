@@ -1,0 +1,87 @@
+/**
+ * Block: Transparence
+ *
+ * Breakdown of how membership fees are used.
+ *
+ * @package Lemur
+ */
+
+.block-transparence {
+  padding-block: var(--section-space);
+  background-color: var(--color-bg-secondary);
+}
+
+.block-transparence__title {
+  margin-bottom: var(--spacing-8);
+}
+
+@media (min-width: 1024px) {
+  .transparence-chart,
+  .block-transparence__note {
+    max-width: calc(8 / 12 * 100% - 4 / 12 * var(--grid-gap));
+  }
+}
+
+.transparence-bar + .transparence-bar {
+  margin-top: var(--spacing-6);
+}
+
+.transparence-bar__header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-2);
+  color: var(--color-text-primary);
+}
+
+.transparence-bar__name {
+  font-weight: var(--fontWeight-semibold);
+}
+
+.transparence-bar__percentage {
+  font-weight: var(--fontWeight-extrabold);
+}
+
+.transparence-bar__track {
+  overflow: hidden;
+  height: 0.75rem;
+  border-radius: var(--borderRadius-full);
+  background-color: var(--color-primary-50);
+}
+
+.transparence-bar__fill {
+  height: 100%;
+  border-radius: var(--borderRadius-full);
+  background-color: var(--color-primary-600);
+}
+
+/* The colour keys come from the block data. Each bar carries its own label
+   and figure, so one accent in several strengths is enough. */
+.transparence-bar__fill--secondary {
+  background-color: var(--color-primary-800);
+}
+
+.transparence-bar__fill--success {
+  background-color: var(--color-primary-500);
+}
+
+.transparence-bar__fill--warning {
+  background-color: var(--color-primary-400);
+}
+
+.transparence-bar__fill--neutral {
+  background-color: var(--color-neutral-400);
+}
+
+.transparence-bar__description {
+  display: block;
+  margin-top: var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}
+
+.block-transparence__note {
+  margin: var(--spacing-6) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}

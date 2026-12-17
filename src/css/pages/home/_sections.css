@@ -1,0 +1,102 @@
+/**
+ * Home: section headers and FSGT prefooter
+ *
+ * @package Lemur
+ */
+
+.home-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-4) var(--spacing-8);
+  margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.home-section__heading {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.home-section__title {
+  margin: 0;
+  font-size: var(--fontSize-4xl);
+}
+
+.home-section__intro {
+  max-width: 60ch;
+  margin: var(--spacing-3) 0 0;
+  color: var(--color-text-body);
+}
+
+.home-section__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-weight: var(--fontWeight-semibold);
+  color: var(--color-primary-600);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: var(--color-primary-700);
+  }
+}
+
+.prefooter-fsgt {
+  --color-focus: var(--color-text-inverse);
+
+  padding-block: var(--section-space);
+  color: var(--color-text-inverse);
+  background-color: var(--color-bg-accent);
+}
+
+.prefooter-fsgt__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--grid-gap);
+  }
+}
+
+.prefooter-fsgt__logo {
+  flex-shrink: 0;
+
+  /* A fixed width keeps the logo's place while the lazy image loads; with
+     width: auto the text sat one gap in from the edge until then. */
+  width: 120px;
+  height: auto;
+
+  /* The uploaded logo is a black silhouette: this turns it white on the red band. */
+  filter: brightness(0) invert(1);
+}
+
+.prefooter-fsgt__text {
+  flex: 1;
+  margin: 0;
+  color: inherit;
+}
+
+.prefooter-fsgt__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-weight: var(--fontWeight-semibold);
+  color: inherit;
+
+  /* Starts on the fourth column of the footer's grid, just below. */
+  @media (min-width: 1024px) {
+    flex: 0 0 calc((100% - 3 * var(--grid-gap)) / 4);
+  }
+
+  &:hover {
+    color: inherit;
+  }
+}

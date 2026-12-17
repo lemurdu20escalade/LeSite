@@ -2,41 +2,50 @@
 /**
  * Section: Values / Association presentation
  *
- * Displays the association values and FSGT affiliation.
+ * Displays the association values and the federation affiliation.
+ * Shares the `.values-mosaic` markup with the page block (blocks/block-values.php).
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
-$title = carbon_get_theme_option('home_values_title') ?: __('Nos valeurs', 'lemur');
-$intro = carbon_get_theme_option('home_values_intro');
-$values = carbon_get_theme_option('home_values_list') ?: [];
+use Lemur\Club\Federation;
+use Lemur\Fields\ThemeOptions;
 
-// Skip section if no content
+$title = trim((string) carbon_get_theme_option(ThemeOptions::FIELD_HOME_VALUES_TITLE));
+$intro = carbon_get_theme_option(ThemeOptions::FIELD_HOME_VALUES_INTRO);
+$values = carbon_get_theme_option(ThemeOptions::FIELD_HOME_VALUES_LIST) ?: [];
+$federation = Federation::get();
+
 if (empty($values) && empty($intro)) {
     return;
 }
 ?>
 
-<section class="section section--values" aria-labelledby="values-title">
+<section class="home-section section-space"<?php echo $title !== '' ? ' aria-labelledby="values-title"' : ''; ?>>
     <div class="container">
-        <header class="section__header section__header--centered">
-            <h2 id="values-title" class="section__title"><?php echo esc_html($title); ?></h2>
-            <?php if ($intro) : ?>
-                <p class="section__intro"><?php echo esc_html($intro); ?></p>
-            <?php endif; ?>
+        <header class="home-section__header">
+            <div class="home-section__heading">
+                <?php if ($title !== '') : ?>
+                    <h2 id="values-title" class="home-section__title"><?php echo esc_html($title); ?></h2>
+                <?php endif; ?>
+                <?php if ($intro) : ?>
+                    <p class="home-section__intro"><?php echo esc_html($intro); ?></p>
+                <?php endif; ?>
+            </div>
         </header>
 
         <?php if (!empty($values)) : ?>
-            <div class="values-grid">
+            <div class="values-mosaic">
                 <?php foreach ($values as $value) : ?>
-                    <div class="value-card">
-                        <?php if (!empty($value['icon'])) : ?>
-                            <div class="value-card__icon" aria-hidden="true">
-                                <?php echo esc_html($value['icon']); ?>
-                            </div>
-                        <?php endif; ?>
+                    <article class="value-card">
+                        <?php
+                        if (!empty($value['icon'])) {
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG built by the helper
+                            echo lemur_content_icon((string) $value['icon'], ['width' => 36, 'height' => 36, 'class' => 'value-card__icon']);
+                        }
+                        ?>
                         <h3 class="value-card__title">
                             <?php echo esc_html($value['title'] ?? ''); ?>
                         </h3>
@@ -45,19 +54,16 @@ if (empty($values) && empty($intro)) {
                                 <?php echo esc_html($value['description']); ?>
                             </p>
                         <?php endif; ?>
-                    </div>
+                    </article>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
 
-        <div class="values-fsgt">
-            <p class="values-fsgt__text">
-                <?php esc_html_e('Association affiliée à la', 'lemur'); ?>
-                <a href="https://www.fsgt.org" target="_blank" rel="noopener" class="values-fsgt__link">
-                    <strong>FSGT</strong>
-                    <span class="sr-only"><?php esc_html_e('(ouvre dans un nouvel onglet)', 'lemur'); ?></span>
-                </a>
+        <?php if ($federation['acronym'] !== '') : ?>
+            <p class="values-fsgt">
+                <?php echo esc_html($federation['lead']); ?>
+                <?php get_template_part('templates/parts/components/federation-link', null, ['class' => 'values-fsgt__link', 'strong' => true]); ?>
             </p>
-        </div>
+        <?php endif; ?>
     </div>
 </section>

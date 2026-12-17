@@ -1,0 +1,143 @@
+/**
+ * Page builder: shared section rhythm
+ *
+ * Vertical spacing and title spacing common to every page builder block,
+ * plus the plain page fallback, the spacer and the custom HTML block.
+ *
+ * @package Lemur
+ */
+
+:is(
+  .block-text-image,
+  .block-features,
+  .block-activities,
+  .block-locations,
+  .block-levels,
+  .block-stats,
+  .block-partners,
+  .block-equipment,
+  .block-team,
+  .block-testimonials,
+  .block-timeline,
+  .block-gallery,
+  .block-pricing,
+  .block-faq,
+  .block-events,
+  .block-contact,
+  .page-content
+) {
+  padding-block: var(--section-space);
+}
+
+/* Two neighbours sharing the page background would otherwise stack both
+   paddings into a double gap. [style] is an editor-chosen background. */
+:is(
+  .block-text-image,
+  .block-features,
+  .block-activities,
+  .block-locations,
+  .block-partners,
+  .block-equipment,
+  .block-team,
+  .block-timeline,
+  .block-gallery,
+  .block-faq,
+  .block-contact
+):not(:is([style], .block-text-image--progression, :where(.site-main--grimper) > :has(.opening-hours)))
+  + :is(
+    .block-text-image,
+    .block-features,
+    .block-activities,
+    .block-locations,
+    .block-partners,
+    .block-equipment,
+    .block-team,
+    .block-timeline,
+    .block-gallery,
+    .block-faq,
+    .block-contact
+  ):not(:is([style], .block-text-image--progression, :where(.site-main--grimper) > :has(.opening-hours))) {
+  padding-top: 0;
+}
+
+:is(.block-levels, .block-stats, .block-testimonials, .block-pricing, .block-events) {
+  background-color: var(--color-bg-secondary);
+}
+
+:is(
+  .block-text-image__title,
+  .block-activities__title,
+  .block-locations__title,
+  .block-stats__title,
+  .block-partners__title,
+  .block-equipment__title,
+  .block-team__title,
+  .block-testimonials__title,
+  .block-timeline__title,
+  .block-gallery__title,
+  .block-pricing__title,
+  .block-faq__title,
+  .block-events__title,
+  .block-contact__title
+) {
+  margin-bottom: var(--spacing-8);
+}
+
+/* Plain page without sections */
+.page-content__thumbnail {
+  margin-bottom: var(--spacing-8);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--borderRadius-2xl);
+  }
+}
+
+/* Plain pages (legal notice…): running text written in the editor. Spacing
+   is set between elements only, so that nothing adds to the space above the
+   footer. */
+.page-content__body {
+  max-width: 68ch;
+
+  & > * {
+    margin-block: 0;
+  }
+
+  & > * + * {
+    margin-top: var(--spacing-4);
+  }
+
+  & > :is(h2, h3) {
+    font-size: var(--fontSize-2xl);
+  }
+
+  & > * + :is(h2, h3) {
+    margin-top: var(--spacing-12);
+  }
+
+  & :is(ul, ol) {
+    padding-left: 1.25em;
+  }
+
+  /* Colour alone does not tell a link from the text around it. */
+  & a:not([class]) {
+    text-decoration: underline;
+  }
+
+  & li + li {
+    margin-top: var(--spacing-1);
+  }
+}
+
+/* Spacer */
+.block-spacer--sm { height: var(--spacing-8); }
+.block-spacer--md { height: var(--spacing-16); }
+.block-spacer--lg { height: var(--spacing-24); }
+.block-spacer--xl { height: calc(var(--spacing-16) * 2); }
+
+/* Custom HTML */
+.block-html-custom {
+  padding-block: var(--spacing-8);
+}

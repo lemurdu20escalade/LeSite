@@ -1,23 +1,20 @@
 <?php
 /**
- * Lemur Escalade Theme
+ * Theme bootstrap.
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
-// Prevent direct access
 if (!defined('ABSPATH')) {
     exit;
 }
 
-// Theme constants
 define('LEMUR_VERSION', '1.0.0');
 define('LEMUR_PATH', get_template_directory());
 define('LEMUR_URI', get_template_directory_uri());
 
-// Load Composer autoloader
 $autoloader = LEMUR_PATH . '/vendor/autoload.php';
 
 if (!file_exists($autoloader)) {
@@ -31,7 +28,6 @@ if (!file_exists($autoloader)) {
 
 require_once $autoloader;
 
-// Initialize theme
 add_action('after_setup_theme', static function (): void {
     \Lemur\Core\Theme::init();
 });

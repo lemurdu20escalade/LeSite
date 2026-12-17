@@ -2,10 +2,7 @@
 /**
  * Block: HTML Custom
  *
- * Custom HTML block for advanced users.
- * Content is saved by users with unfiltered_html capability.
- * The security restriction is enforced in the admin editor,
- * not at render time.
+ * Custom HTML restricted to the markup allowed in WordPress posts.
  *
  * @package Lemur
  */
@@ -24,8 +21,5 @@ if (empty($content)) {
 ?>
 
 <div id="<?php echo esc_attr($block_id); ?>" class="block-html-custom">
-    <?php
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-    echo $content;
-    ?>
+    <?php echo wp_kses_post($content); ?>
 </div>

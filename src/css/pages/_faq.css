@@ -1,284 +1,299 @@
 /**
- * FAQ Page
+ * FAQ
  *
- * Styles for FAQ template with search, filters and accordion.
+ * Page layout (themes + questions) and the accordion shared with the
+ * inline FAQ block.
  *
  * @package Lemur
  */
+
+/* ==========================================================================
+   Layout
+   ========================================================================== */
+
+.faq {
+  display: grid;
+  /* minmax(0, …) lets the pill row scroll inside the column instead of
+     widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-8) var(--grid-gap);
+  padding-block: var(--section-space);
+
+  /* Twelve columns: four for the themes on tablet, three on desktop. */
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) [main] repeat(8, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) [main] repeat(9, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .faq__main {
+    grid-column: main / -1;
+  }
+}
+
+/* ==========================================================================
+   Themes
+   ========================================================================== */
+
+.faq-themes {
+  @media (min-width: 768px) {
+    grid-column: 1 / main;
+    position: sticky;
+    top: calc(var(--sticky-top) + 1rem);
+    transition: top var(--transition-base);
+  }
+}
+
+.faq-themes__label {
+  margin-bottom: var(--spacing-3);
+}
+
+.faq-themes__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0 calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1);
+  list-style: none;
+
+  @media (min-width: 768px) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--spacing-1);
+  }
+}
+
+.faq-theme {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 1.5px solid var(--color-border-default);
+  border-radius: var(--borderRadius-full);
+  color: var(--color-text-primary);
+  font-size: var(--fontSize-sm);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+
+  &:hover {
+    border-color: var(--color-primary-600);
+    color: var(--color-text-primary);
+    background-color: var(--color-primary-50);
+  }
+
+  &[aria-current="true"] {
+    border-color: var(--color-primary-600);
+    background-color: var(--color-primary-50);
+    font-weight: var(--fontWeight-bold);
+  }
+
+  @media (min-width: 768px) {
+    justify-content: space-between;
+    padding: var(--spacing-2) var(--spacing-3);
+    border: 0;
+    border-radius: var(--borderRadius-md);
+    font-size: var(--fontSize-base);
+    white-space: normal;
+
+    &:hover {
+      background-color: var(--color-bg-secondary);
+    }
+
+    &[aria-current="true"] {
+      background-color: var(--color-primary-50);
+    }
+  }
+}
+
+.faq-theme__count {
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-normal);
+}
 
 /* ==========================================================================
    Search
    ========================================================================== */
 
 .faq-search {
-  margin-bottom: var(--spacing-8);
-}
-
-.faq-search__input-wrapper {
-  position: relative;
-  max-width: var(--content-maxWidth);
-}
-
-.faq-search__icon {
-  position: absolute;
-  left: var(--spacing-4);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-text-tertiary);
-  pointer-events: none;
+  margin-bottom: var(--spacing-6);
 }
 
 .faq-search__input {
   width: 100%;
-  padding: var(--spacing-4) var(--spacing-4) var(--spacing-4) var(--spacing-12);
-  font-size: var(--fontSize-lg);
-  border: 2px solid var(--color-neutral-300);
-  border-radius: var(--borderRadius-lg);
-  background: var(--color-white);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.faq-search__input:focus {
-  outline: none;
-  border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px var(--color-primary-100);
-}
-
-.faq-search__input::placeholder {
-  color: var(--color-text-tertiary);
-}
-
-.faq-search__results {
-  margin-top: var(--spacing-3);
-  padding: var(--spacing-3);
-  background: var(--color-neutral-100);
-  border-radius: var(--borderRadius-md);
-  max-width: var(--content-maxWidth);
-}
-
-.faq-search__count {
-  color: var(--color-primary-600);
-  font-weight: var(--fontWeight-medium);
-  margin: 0;
-}
-
-.faq-search__no-results {
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-/* ==========================================================================
-   Filters
-   ========================================================================== */
-
-.faq-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  margin-bottom: var(--spacing-8);
-}
-
-.faq-filter {
-  padding: var(--spacing-2) var(--spacing-4);
-  background: var(--color-neutral-100);
-  border: 2px solid transparent;
+  min-height: 3rem;
+  padding: var(--spacing-3) var(--spacing-6);
+  border: 1.5px solid var(--color-neutral-400);
   border-radius: var(--borderRadius-full);
-  font-size: var(--fontSize-sm);
-  font-weight: var(--fontWeight-medium);
+  background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
-  cursor: pointer;
-  transition: background-color 0.2s, color 0.2s;
+  transition: border-color var(--transition-fast);
+
+  &:hover,
+  &:focus {
+    border-color: var(--color-primary-600);
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
 }
 
-.faq-filter:hover {
-  background: var(--color-neutral-200);
-}
-
-.faq-filter:focus-visible {
-  outline: 2px solid var(--color-primary-500);
-  outline-offset: 2px;
-}
-
-.faq-filter--active {
-  background: var(--color-primary-500);
-  color: var(--color-white);
-}
-
-.faq-filter--active:hover {
-  background: var(--color-primary-600);
-}
-
-.faq-filter__count {
-  opacity: 0.7;
-  margin-left: var(--spacing-1);
+.faq-search__status {
+  min-height: 1.5em;
+  margin: var(--spacing-2) var(--spacing-6) 0;
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
 }
 
 /* ==========================================================================
-   Categories
+   Themes content
    ========================================================================== */
 
-.faq-category {
-  margin-bottom: var(--spacing-10);
+.faq-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
 }
 
 .faq-category__title {
-  font-size: var(--fontSize-xl);
-  font-weight: var(--fontWeight-bold);
-  padding-bottom: var(--spacing-3);
-  margin-bottom: var(--spacing-4);
-  border-bottom: 2px solid var(--color-primary-500);
+  margin-bottom: var(--spacing-2);
+  font-size: var(--fontSize-2xl);
+}
+
+/* Match a linked theme before Alpine starts, without constraining later searches. */
+.faq:not([data-faq-enhanced]):has(.faq-category:target) .faq-category:not(:target),
+.faq:not([data-faq-enhanced]):has(.faq-item:target) .faq-category:not(:has(.faq-item:target)) {
+  display: none;
+}
+
+.faq-empty {
+  padding-block: var(--section-space);
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 /* ==========================================================================
-   FAQ List
-   ========================================================================== */
-
-.faq-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-/* ==========================================================================
-   FAQ Item
+   Accordion (FAQ page and inline FAQ block)
    ========================================================================== */
 
 .faq-item {
-  background: var(--color-white);
-  border: 1px solid var(--color-neutral-200);
-  border-radius: var(--borderRadius-lg);
-  overflow: hidden;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.faq-item:hover {
-  border-color: var(--color-neutral-300);
-}
-
-.faq-item--highlighted {
-  border-color: var(--color-primary-300);
-  box-shadow: 0 0 0 2px var(--color-primary-100);
+  border-bottom: 1px solid var(--color-border-default);
 }
 
 .faq-item__question {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
   margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
 }
 
 .faq-item__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: block;
   width: 100%;
-  padding: var(--spacing-4) var(--spacing-5);
-  background: none;
-  border: none;
-  text-align: left;
-  font-size: var(--fontSize-base);
-  font-weight: var(--fontWeight-semibold);
+  padding: var(--spacing-4) 0;
   color: var(--color-text-primary);
+  font-size: 1.0625rem;
+  font-weight: var(--fontWeight-semibold);
+  line-height: var(--lineHeight-snug);
+  text-align: left;
+  list-style: none;
   cursor: pointer;
-  gap: var(--spacing-4);
-  transition: background-color 0.2s;
+  transition: color var(--transition-fast);
+
+  &:hover {
+    color: var(--color-primary-600);
+  }
+
+  &::-webkit-details-marker {
+    display: none;
+  }
 }
 
-.faq-item__toggle:hover {
-  background: var(--color-neutral-50);
-}
-
-.faq-item__toggle:focus-visible {
-  outline: 2px solid var(--color-primary-500);
-  outline-offset: -2px;
-}
-
-.faq-item__question-text {
-  flex: 1;
+details:not([open]) > .faq-item__toggle .faq-item__icon-minus,
+details[open] > .faq-item__toggle .faq-item__icon-plus {
+  display: none;
 }
 
 .faq-item__icon {
   flex-shrink: 0;
-  color: var(--color-text-tertiary);
-  transition: transform 0.3s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .faq-item__icon {
-    transition: none;
-  }
-}
-
-.faq-item__icon--open {
-  transform: rotate(180deg);
-}
-
-.faq-item__answer {
-  border-top: 1px solid var(--color-neutral-200);
+  margin-top: 0.125rem;
+  color: var(--color-primary-600);
 }
 
 .faq-item__answer-content {
-  padding: var(--spacing-5);
-  color: var(--color-text-secondary);
-  line-height: var(--lineHeight-relaxed);
-}
+  padding-bottom: var(--spacing-5);
+  color: var(--color-text-body);
+  line-height: 1.6;
 
-.faq-item__answer-content p:last-child {
-  margin-bottom: 0;
-}
+  & > :last-child {
+    margin-bottom: 0;
+  }
 
-.faq-item__answer-content ul,
-.faq-item__answer-content ol {
-  margin: var(--spacing-3) 0;
-  padding-left: var(--spacing-6);
-}
+  & ul,
+  & ol {
+    margin: 0 0 var(--spacing-4);
+    padding-left: var(--spacing-6);
+  }
 
-.faq-item__answer-content a {
-  color: var(--color-primary-600);
-  text-decoration: underline;
-}
+  & li + li {
+    margin-top: var(--spacing-2);
+  }
 
-.faq-item__answer-content a:hover {
-  color: var(--color-primary-700);
+  & li > ul,
+  & li > ol {
+    margin: var(--spacing-2) 0;
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
 }
 
 /* ==========================================================================
-   CTA Contact
+   Contact call
    ========================================================================== */
 
 .faq-cta {
   text-align: center;
-  padding: var(--spacing-12);
-  background: var(--color-neutral-100);
-  border-radius: var(--borderRadius-lg);
-  margin-top: var(--spacing-12);
 }
 
 .faq-cta__title {
-  font-size: var(--fontSize-2xl);
-  font-weight: var(--fontWeight-bold);
   margin-bottom: var(--spacing-3);
+  font-size: var(--fontSize-2xl);
 }
 
 .faq-cta__text {
-  color: var(--color-text-secondary);
-  margin-bottom: var(--spacing-6);
-  max-width: var(--content-maxWidth);
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 50ch;
+  margin-inline: auto;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
-/* ==========================================================================
-   Empty State
-   ========================================================================== */
-
-.faq-empty {
-  text-align: center;
-  padding: var(--spacing-12);
-  color: var(--color-text-tertiary);
-}
-
-/* ==========================================================================
-   Utilities
-   ========================================================================== */
-
-[x-cloak] {
-  display: none !important;
+.faq-cta .btn {
+  margin-top: var(--spacing-2);
 }

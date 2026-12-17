@@ -1,0 +1,68 @@
+/**
+ * Block: What's Included
+ *
+ * Membership benefits.
+ *
+ * @package Lemur
+ */
+
+.block-whats-included {
+  padding-block: var(--section-space);
+  background-color: var(--color-bg-secondary);
+}
+
+.block-whats-included__title {
+  margin-bottom: var(--spacing-8);
+}
+
+.included-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .included-grid--3-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .included-grid--4-cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.included-item {
+  display: flex;
+  gap: var(--spacing-4);
+  padding: var(--spacing-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  background-color: var(--color-bg-primary);
+}
+
+.included-item__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--borderRadius-full);
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-600);
+}
+
+.included-item__title {
+  margin-bottom: var(--spacing-1);
+  font-size: var(--fontSize-lg);
+}
+
+.included-item__description {
+  margin-bottom: 0;
+  font-size: var(--fontSize-sm);
+  line-height: var(--lineHeight-relaxed);
+}

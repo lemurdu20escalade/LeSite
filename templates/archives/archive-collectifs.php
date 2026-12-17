@@ -1,39 +1,26 @@
 <?php
 /**
- * Archive des collectifs
+ * Collectives archive.
+ *
+ * Borrows its header and its texts from the collectives page.
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
+use Lemur\Fields\Pages\CollectivesPage;
+use Lemur\Fields\PageTexts;
+
 get_header();
+
+$page_id = PageTexts::pageId(CollectivesPage::TEMPLATE);
 ?>
 
 <main id="main-content" class="site-main">
-    <div class="container">
-        <header class="archive-header">
-            <h1 class="archive-header__title"><?php esc_html_e('Les Collectifs', 'lemur'); ?></h1>
-            <p class="archive-header__description">
-                <?php esc_html_e('Le club fonctionne par collectifs auxquels chacun peut adhérer. Groupes de travail bénévoles qui font vivre l\'association.', 'lemur'); ?>
-            </p>
-        </header>
+    <?php get_template_part('templates/parts/sections/collectifs', 'header', ['page_id' => $page_id]); ?>
 
-        <?php if (have_posts()) : ?>
-            <div class="collectifs-grid">
-                <?php while (have_posts()) : the_post(); ?>
-                    <?php get_template_part('templates/parts/cards/collective', 'card'); ?>
-                <?php endwhile; ?>
-            </div>
-
-            <?php the_posts_pagination([
-                'prev_text' => '&larr;',
-                'next_text' => '&rarr;',
-            ]); ?>
-        <?php else : ?>
-            <p class="no-results"><?php esc_html_e('Aucun collectif pour le moment.', 'lemur'); ?></p>
-        <?php endif; ?>
-    </div>
+    <?php get_template_part('templates/parts/sections/collectifs', 'directory', ['page_id' => $page_id]); ?>
 </main>
 
 <?php

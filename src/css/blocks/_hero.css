@@ -1,97 +1,94 @@
 /**
  * Hero Block
  *
- * Full-width hero section for landing pages.
+ * Extends .page-header: the title stays in the header band and the image
+ * or video follows as a rounded banner.
  *
  * @package Lemur
  */
 
 .block-hero {
+  --hero-banner-ratio: 16 / 6;
+}
+
+.block-hero--small {
+  --hero-banner-ratio: 16 / 5;
+}
+
+.block-hero--large {
+  --hero-banner-ratio: 16 / 7;
+}
+
+.block-hero--full {
+  --hero-banner-ratio: 16 / 8;
+}
+
+.block-hero__cta {
+  margin-top: var(--spacing-6);
+}
+
+.block-hero--with-photo {
+  padding-block: clamp(2rem, 3.8vw, 3.5rem);
+
+  > .container {
+    display: grid;
+    align-items: center;
+    gap: var(--spacing-6) var(--grid-gap);
+
+    @media (min-width: 768px) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+
+      .block-hero__copy {
+        grid-column: span 5;
+      }
+
+      .block-hero__figure {
+        grid-column: span 7;
+      }
+    }
+  }
+}
+
+.block-hero__figure {
+  margin: 0;
+}
+
+.block-hero__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.block-hero__caption {
+  margin-top: var(--spacing-2);
+  color: var(--color-primary-50);
+  font-size: var(--fontSize-sm);
+}
+
+.block-hero__banner {
   position: relative;
-  display: flex;
-  align-items: center;
-  min-height: calc(100vh - var(--header-height));
-  padding: var(--spacing-16) 0;
+  margin-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-radius: var(--borderRadius-2xl);
+  background-color: var(--color-primary-100);
+
+  @media (min-width: 768px) {
+    aspect-ratio: var(--hero-banner-ratio);
+  }
 }
 
-.block-hero__background {
+.block-hero__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.block-hero__video-toggle {
   position: absolute;
-  inset: 0;
-  z-index: var(--zIndex-behind);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to bottom,
-      rgb(0 0 0 / 0.4),
-      rgb(0 0 0 / 0.6)
-    );
-  }
-}
-
-.block-hero__content {
-  position: relative;
-  z-index: var(--zIndex-base);
-  max-width: var(--content-maxWidth);
-  color: var(--color-text-inverse);
-}
-
-.block-hero__title {
-  font-size: var(--fontSize-4xl);
-  font-weight: var(--fontWeight-bold);
-  line-height: var(--lineHeight-tight);
-  margin-bottom: var(--spacing-4);
-
-  @media (min-width: 768px) {
-    font-size: var(--fontSize-5xl);
-  }
-
-  @media (min-width: 1024px) {
-    font-size: var(--fontSize-6xl);
-  }
-}
-
-.block-hero__subtitle {
-  font-size: var(--fontSize-lg);
-  line-height: var(--lineHeight-relaxed);
-  margin-bottom: var(--spacing-8);
-  opacity: 0.9;
-
-  @media (min-width: 768px) {
-    font-size: var(--fontSize-xl);
-  }
-}
-
-.block-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-4);
-}
-
-/* Variant: Centered */
-.block-hero--centered {
-  text-align: center;
-
-  .block-hero__content {
-    margin: 0 auto;
-  }
-
-  .block-hero__actions {
-    justify-content: center;
-  }
-}
-
-/* Variant: Compact */
-.block-hero--compact {
-  min-height: 50vh;
-  padding: var(--spacing-12) 0;
+  right: var(--spacing-4);
+  bottom: var(--spacing-4);
 }

@@ -1,0 +1,22 @@
+/**
+ * Frames and sections
+ *
+ * The frame is the theme's shared card container.
+ *
+ * @package Lemur
+ */
+
+.frame {
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-2xl);
+  background-color: var(--color-bg-primary);
+}
+
+.section-space {
+  padding-block: var(--section-space);
+}
+
+.section-band {
+  background-color: var(--color-bg-secondary);
+}

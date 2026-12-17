@@ -1,5 +1,5 @@
 /**
- * Accessibility Module - WCAG 2.1 AA Compliance
+ * Shared keyboard and screen reader helpers.
  *
  * @package Lemur
  */
@@ -7,90 +7,22 @@
 class LemurAccessibility {
   constructor() {
     this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.isKeyboardNavigating = false;
   }
 
-  /**
-   * Initialize all accessibility features
-   */
   init() {
-    this.initKeyboardNavigation();
+    this.initGridNavigation();
     this.initFocusManagement();
     this.initAriaLive();
     this.initReducedMotion();
     this.initSkipLinks();
-
-    if (import.meta.env.DEV) {
-      this.initAccessibilityChecker();
-    }
   }
 
-  /**
-   * Keyboard navigation detection
-   */
-  initKeyboardNavigation() {
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
-        document.body.classList.add('keyboard-navigation');
-        this.isKeyboardNavigating = true;
-      }
-    });
-
-    document.addEventListener('mousedown', () => {
-      document.body.classList.remove('keyboard-navigation');
-      this.isKeyboardNavigating = false;
-    });
-
-    // Arrow navigation in menus
-    const menus = document.querySelectorAll('[role="menubar"], [role="menu"]');
-    menus.forEach((menu) => this.setupMenuKeyboard(menu));
-
-    // Grid navigation
+  initGridNavigation() {
     const grids = document.querySelectorAll('[role="grid"]');
     grids.forEach((grid) => this.setupGridKeyboard(grid));
   }
 
-  /**
-   * Menu keyboard navigation
-   */
-  setupMenuKeyboard(menu) {
-    const items = menu.querySelectorAll('[role="menuitem"]');
-
-    items.forEach((item, index) => {
-      item.addEventListener('keydown', (e) => {
-        let targetIndex = index;
-
-        switch (e.key) {
-          case 'ArrowDown':
-          case 'ArrowRight':
-            e.preventDefault();
-            targetIndex = index < items.length - 1 ? index + 1 : 0;
-            break;
-          case 'ArrowUp':
-          case 'ArrowLeft':
-            e.preventDefault();
-            targetIndex = index > 0 ? index - 1 : items.length - 1;
-            break;
-          case 'Home':
-            e.preventDefault();
-            targetIndex = 0;
-            break;
-          case 'End':
-            e.preventDefault();
-            targetIndex = items.length - 1;
-            break;
-          default:
-            return;
-        }
-
-        items[targetIndex].focus();
-      });
-    });
-  }
-
-  /**
-   * Grid keyboard navigation (roving tabindex)
-   */
+  /** Roving tabindex: arrow keys move focus between the grid cells. */
   setupGridKeyboard(grid) {
     const cells = grid.querySelectorAll('[role="gridcell"]');
     const columns = parseInt(grid.dataset.columns) || 3;
@@ -139,9 +71,6 @@ class LemurAccessibility {
     });
   }
 
-  /**
-   * Focus trap for modals
-   */
   initFocusManagement() {
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
@@ -167,7 +96,6 @@ class LemurAccessibility {
       }
     });
 
-    // Restore focus after modal close
     document.addEventListener('modal-close', (e) => {
       const trigger = e.detail?.trigger;
       if (trigger && typeof trigger.focus === 'function') {
@@ -176,11 +104,7 @@ class LemurAccessibility {
     });
   }
 
-  /**
-   * Create ARIA live regions for announcements
-   */
   initAriaLive() {
-    // Polite announcements
     if (!document.getElementById('aria-live-region')) {
       const liveRegion = document.createElement('div');
       liveRegion.id = 'aria-live-region';
@@ -190,7 +114,6 @@ class LemurAccessibility {
       document.body.appendChild(liveRegion);
     }
 
-    // Urgent alerts
     if (!document.getElementById('aria-alert-region')) {
       const alertRegion = document.createElement('div');
       alertRegion.id = 'aria-alert-region';
@@ -201,9 +124,6 @@ class LemurAccessibility {
     }
   }
 
-  /**
-   * Announce message to screen readers
-   */
   static announce(message, priority = 'polite') {
     const regionId = priority === 'assertive' ? 'aria-alert-region' : 'aria-live-region';
     const region = document.getElementById(regionId);
@@ -216,9 +136,6 @@ class LemurAccessibility {
     }
   }
 
-  /**
-   * Handle prefers-reduced-motion
-   */
   initReducedMotion() {
     if (this.prefersReducedMotion) {
       document.documentElement.classList.add('reduced-motion');
@@ -230,9 +147,6 @@ class LemurAccessibility {
     });
   }
 
-  /**
-   * Enhanced skip links
-   */
   initSkipLinks() {
     const skipLinks = document.querySelectorAll('.skip-link');
 
@@ -244,116 +158,18 @@ class LemurAccessibility {
         const target = document.getElementById(targetId);
         if (target) {
           e.preventDefault();
+          // Without it the target cannot hold the focus it was given.
           target.setAttribute('tabindex', '-1');
           target.focus();
-          target.removeAttribute('tabindex');
         }
       });
-    });
-  }
-
-  /**
-   * Development accessibility checker
-   */
-  initAccessibilityChecker() {
-    window.addEventListener('load', () => {
-      const issues = [];
-
-      // Check images without alt
-      document.querySelectorAll('img:not([alt])').forEach((img) => {
-        issues.push({
-          type: 'error',
-          element: img,
-          message: 'Image sans attribut alt',
-        });
-      });
-
-      // Check links without accessible text
-      document.querySelectorAll('a').forEach((link) => {
-        const text = link.textContent?.trim();
-        const ariaLabel = link.getAttribute('aria-label');
-        const title = link.getAttribute('title');
-
-        if (!text && !ariaLabel && !title) {
-          issues.push({
-            type: 'error',
-            element: link,
-            message: 'Lien sans texte accessible',
-          });
-        }
-      });
-
-      // Check buttons without accessible text
-      document.querySelectorAll('button').forEach((button) => {
-        const text = button.textContent?.trim();
-        const ariaLabel = button.getAttribute('aria-label');
-
-        if (!text && !ariaLabel) {
-          issues.push({
-            type: 'error',
-            element: button,
-            message: 'Bouton sans texte accessible',
-          });
-        }
-      });
-
-      // Check heading hierarchy
-      let lastLevel = 0;
-      document.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
-        const level = parseInt(heading.tagName[1]);
-
-        if (level > lastLevel + 1 && lastLevel > 0) {
-          issues.push({
-            type: 'warning',
-            element: heading,
-            message: `Saut de niveau de titre (h${lastLevel} → h${level})`,
-          });
-        }
-        lastLevel = level;
-      });
-
-      // Check form fields without labels
-      document.querySelectorAll('input, textarea, select').forEach((field) => {
-        if (field.type === 'hidden' || field.type === 'submit' || field.type === 'button') {
-          return;
-        }
-
-        const id = field.getAttribute('id');
-        const ariaLabel = field.getAttribute('aria-label');
-        const ariaLabelledBy = field.getAttribute('aria-labelledby');
-
-        if (id) {
-          const label = document.querySelector(`label[for="${id}"]`);
-          if (!label && !ariaLabel && !ariaLabelledBy) {
-            issues.push({
-              type: 'error',
-              element: field,
-              message: 'Champ de formulaire sans label associé',
-            });
-          }
-        }
-      });
-
-      // Display results
-      if (issues.length > 0) {
-        console.group('🔍 Audit accessibilité Lemur');
-        issues.forEach((issue) => {
-          const method = issue.type === 'error' ? 'error' : 'warn';
-          console[method](issue.message, issue.element);
-        });
-        console.groupEnd();
-      } else {
-        console.log('✅ Aucun problème d\'accessibilité détecté');
-      }
     });
   }
 }
 
-// Initialize
 document.addEventListener('DOMContentLoaded', () => {
   window.lemurAccessibility = new LemurAccessibility();
   window.lemurAccessibility.init();
 });
 
-// Export for use in other modules
 export default LemurAccessibility;

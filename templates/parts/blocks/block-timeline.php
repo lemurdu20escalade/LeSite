@@ -28,7 +28,7 @@ if (empty($events)) {
         <?php endif; ?>
 
         <div class="block-timeline__list">
-            <?php foreach ($events as $index => $event) : ?>
+            <?php foreach ($events as $event) : ?>
                 <?php
                 $date = $event['date'] ?? '';
                 $event_title = $event['title'] ?? '';
@@ -39,12 +39,12 @@ if (empty($events)) {
                     continue;
                 }
                 ?>
-                <div class="block-timeline__item <?php echo $index % 2 === 0 ? 'block-timeline__item--left' : 'block-timeline__item--right'; ?>">
+                <div class="block-timeline__item">
                     <div class="block-timeline__marker"></div>
 
                     <div class="block-timeline__content">
                         <?php if ($date) : ?>
-                            <span class="block-timeline__date"><?php echo esc_html($date); ?></span>
+                            <span class="block-timeline__date pill"><?php echo esc_html($date); ?></span>
                         <?php endif; ?>
 
                         <?php if ($event_title) : ?>

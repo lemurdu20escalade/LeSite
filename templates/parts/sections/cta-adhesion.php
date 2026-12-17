@@ -2,39 +2,48 @@
 /**
  * Section: CTA Adhesion
  *
- * Call-to-action section for joining the club.
+ * Call-to-action band for joining the club.
+ * Shares the `.cta-band` markup with the page block (blocks/block-cta.php).
  *
  * @package Lemur
  */
 
 declare(strict_types=1);
 
-$adhesion_link = lemur_get_adhesion_link();
-$adhesion_text = lemur_get_adhesion_text();
-$adhesion_title = carbon_get_theme_option('home_cta_title') ?: __('Envie de grimper avec nous ?', 'lemur');
-$adhesion_description = carbon_get_theme_option('home_cta_description') ?: __('Rejoignez notre association et découvrez l\'escalade dans une ambiance conviviale.', 'lemur');
+use Lemur\Club\Membership;
+use Lemur\Fields\ThemeOptions;
 
-// Fallback to page if no link configured
-if (empty($adhesion_link)) {
-    $adhesion_link = lemur_get_page_permalink('nous-rejoindre') ?: home_url('/');
+$adhesion_title = trim((string) carbon_get_theme_option(ThemeOptions::FIELD_HOME_CTA_TITLE));
+$adhesion_description = trim((string) carbon_get_theme_option(ThemeOptions::FIELD_HOME_CTA_DESCRIPTION));
+$has_text = $adhesion_title !== '' || $adhesion_description !== '';
+
+if (!$has_text && Membership::button() === null) {
+    return;
 }
 ?>
 
-<section class="section section--cta-adhesion" aria-labelledby="cta-title">
-    <div class="container">
-        <div class="cta-adhesion">
-            <div class="cta-adhesion__content">
-                <h2 id="cta-title" class="cta-adhesion__title">
-                    <?php echo esc_html($adhesion_title); ?>
-                </h2>
-                <p class="cta-adhesion__text">
-                    <?php echo esc_html($adhesion_description); ?>
-                </p>
+<section class="cta-band"<?php echo $adhesion_title !== '' ? ' aria-labelledby="cta-title"' : ''; ?>>
+    <div class="container cta-band__inner">
+        <?php if ($has_text) : ?>
+            <div class="cta-band__content">
+                <?php if ($adhesion_title !== '') : ?>
+                    <h2 id="cta-title" class="cta-band__title">
+                        <?php echo esc_html($adhesion_title); ?>
+                    </h2>
+                <?php endif; ?>
+                <?php if ($adhesion_description !== '') : ?>
+                    <p class="cta-band__text">
+                        <?php echo esc_html($adhesion_description); ?>
+                    </p>
+                <?php endif; ?>
             </div>
+        <?php endif; ?>
 
-            <a href="<?php echo esc_url($adhesion_link); ?>" class="btn btn--lg cta-adhesion__button">
-                <?php echo esc_html($adhesion_text); ?>
-            </a>
-        </div>
+        <?php
+        get_template_part('templates/parts/components/adhesion-button', null, [
+            'class' => 'btn btn--inverse btn--lg cta-band__button',
+            'icon' => 'arrow-right',
+        ]);
+        ?>
     </div>
 </section>

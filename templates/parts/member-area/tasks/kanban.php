@@ -1,9 +1,8 @@
 <?php
 /**
- * Kanban Board - Tasks
+ * Member area: task board.
  *
- * Drag and drop task management for bureau members.
- * Read-only for standard members.
+ * Drag and drop for bureau members, read-only for the others.
  *
  * @package Lemur
  */
@@ -18,10 +17,8 @@ use Lemur\MemberArea\Access\Capabilities;
 $can_edit = Capabilities::canEditTodos();
 $current_season = Tasks::getCurrentSeason();
 
-// Get season from query or use current
 $season = isset($_GET['season']) ? sanitize_text_field($_GET['season']) : $current_season;
 
-// Get tasks grouped by status
 $tasks_by_status = Tasks::getTasksByStatus($season);
 
 $columns = [
@@ -47,7 +44,6 @@ $priority_labels = [
 ?>
 
 <div class="member-kanban" data-can-edit="<?php echo $can_edit ? 'true' : 'false'; ?>">
-    <!-- Header -->
     <header class="kanban__header">
         <div class="kanban__title-group">
             <h1 class="kanban__title"><?php esc_html_e('Tâches du club', 'lemur'); ?></h1>
@@ -66,17 +62,14 @@ $priority_labels = [
         <?php endif; ?>
     </header>
 
-    <!-- Navigation -->
     <?php lemur_render_member_nav('todo-list'); ?>
 
-    <!-- Season filter -->
     <div class="kanban__filters">
         <label for="season-select" class="kanban__filter-label">
             <?php esc_html_e('Saison :', 'lemur'); ?>
         </label>
         <select id="season-select" class="kanban__filter-select" onchange="window.location.href=this.value">
             <?php
-            // Generate last 3 seasons
             $current_year = (int) date('Y');
             $current_month = (int) date('m');
             $start_year = $current_month >= 9 ? $current_year : $current_year - 1;
@@ -103,7 +96,6 @@ $priority_labels = [
         <?php endif; ?>
     </div>
 
-    <!-- Kanban Board -->
     <div class="kanban__board">
         <?php foreach ($columns as $status => $column): ?>
             <div class="kanban__column" data-status="<?php echo esc_attr($status); ?>">
@@ -143,7 +135,6 @@ $priority_labels = [
                             }
                         }
 
-                        // Prepare assigned users data
                         $assigned_users = [];
                         if (!empty($assigned) && is_array($assigned)) {
                             foreach ($assigned as $assignment) {
@@ -270,7 +261,6 @@ $priority_labels = [
     </div>
 </div>
 
-<!-- Task Detail Modal -->
 <div class="task-modal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle" hidden>
     <div class="task-modal__backdrop"></div>
     <div class="task-modal__container">

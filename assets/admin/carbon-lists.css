@@ -1,0 +1,117 @@
+/* Repeatable lists (`complex` fields) of the Carbon Fields boxes, loaded after carbon.css.
+   Two layouts are used by the theme: `grid` (stacked rows, each one a card) and
+   `tabbed-vertical` (page sections, gallery albums). `.cf-complex__*` selectors of
+   Carbon Fields 3.6. */
+
+/* --- Rows as cards --- */
+.postbox.carbon-box .cf-complex__group--grid {
+  margin-bottom: var(--lemur-admin-space-2);
+  border: var(--lemur-admin-rule);
+  background: var(--lemur-admin-surface);
+}
+
+.postbox.carbon-box .cf-complex__group-head {
+  border: 0;
+  background: var(--lemur-admin-surface-soft);
+  font-size: var(--lemur-admin-text);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-complex__group-index {
+  width: auto;
+  min-width: 2ch;
+  padding-left: var(--lemur-admin-space-3);
+  border: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--lemur-admin-ink-soft);
+}
+
+.postbox.carbon-box .cf-complex__group-title {
+  font-weight: var(--lemur-admin-weight-strong);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-complex__group-body {
+  border: 0;
+  border-top: var(--lemur-admin-rule);
+}
+
+/* Fields of a row: the card frames them, no rule between them. */
+.postbox.carbon-box .cf-complex__group-body > .cf-field {
+  padding: var(--lemur-admin-space-3);
+  border: 0;
+}
+
+/* Duplicate, remove, collapse: held back (5.7:1 on white) but never hidden; full tone as
+   soon as the row is hovered or one of its controls takes the keyboard focus. */
+.postbox.carbon-box .cf-complex__group-action {
+  color: var(--lemur-admin-ink-soft);
+}
+
+.postbox.carbon-box .cf-complex__group:hover .cf-complex__group-action,
+.postbox.carbon-box .cf-complex__group:focus-within .cf-complex__group-action {
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-complex__group .cf-complex__group-action:hover {
+  color: var(--lemur-admin-accent);
+}
+
+/* --- Add a row (below the list, or in its empty state), collapse all: the pill of the site.
+   Not the "+" of the vertical tabs, which stays a tab. --- */
+.wp-core-ui .postbox.carbon-box :is(.cf-complex__actions, .cf-complex__placeholder) :is(.cf-complex__inserter-button, .cf-complex__toggler) {
+  padding: 0 var(--lemur-admin-pad-x);
+  border: 1px solid var(--lemur-admin-ink-strong);
+  border-radius: var(--lemur-admin-radius-control);
+  background: var(--lemur-admin-surface);
+  box-shadow: none;
+  font-size: var(--lemur-admin-text);
+  font-weight: var(--lemur-admin-weight-strong);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.wp-core-ui .postbox.carbon-box :is(.cf-complex__actions, .cf-complex__placeholder) :is(.cf-complex__inserter-button, .cf-complex__toggler):hover {
+  background: var(--lemur-admin-ink-strong);
+  color: var(--lemur-admin-on-accent);
+}
+
+.postbox.carbon-box .cf-complex__placeholder-label {
+  color: var(--lemur-admin-ink-soft);
+}
+
+/* --- Vertical tabs: one item per row, the current one marked on its left ---
+   Carbon Fields forces the right border of the current item to white with `!important`
+   (it opens onto the panel): only colours are changed here, widths are left alone. */
+.postbox.carbon-box .cf-complex__tabs-item {
+  border-color: var(--lemur-admin-line);
+  background: var(--lemur-admin-surface-soft);
+  font-size: var(--lemur-admin-text);
+  font-weight: normal;
+  color: var(--lemur-admin-ink-soft);
+}
+
+.postbox.carbon-box .cf-complex__tabs-item:hover {
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-complex__tabs-item--current {
+  background: var(--lemur-admin-surface);
+  box-shadow: inset var(--lemur-admin-marker-width) 0 0 var(--lemur-admin-accent);
+  font-weight: var(--lemur-admin-weight-strong);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.wp-core-ui .postbox.carbon-box .cf-complex__tabs .cf-complex__inserter-button {
+  border-color: var(--lemur-admin-line);
+  background: var(--lemur-admin-surface);
+  color: var(--lemur-admin-ink-strong);
+}
+
+.postbox.carbon-box .cf-complex__group--tabbed > .cf-complex__group-body {
+  border: var(--lemur-admin-rule);
+}
+
+.postbox.carbon-box .cf-complex__group-actions--tabbed {
+  border-color: var(--lemur-admin-line);
+  background: var(--lemur-admin-surface-soft);
+}

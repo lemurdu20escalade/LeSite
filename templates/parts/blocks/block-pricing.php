@@ -37,6 +37,7 @@ if (empty($plans)) {
                 $cta_text = $plan['cta_text'] ?? '';
                 $cta_link = $plan['cta_link'] ?? '';
                 $highlighted = !empty($plan['highlighted']);
+                $badge = trim((string) ($plan['badge'] ?? ''));
 
                 $features = array_filter(array_map('trim', explode("\n", $features_text)));
 
@@ -50,8 +51,8 @@ if (empty($plans)) {
                 }
                 ?>
                 <div class="<?php echo esc_attr(implode(' ', $card_classes)); ?>">
-                    <?php if ($highlighted) : ?>
-                        <span class="block-pricing__badge"><?php esc_html_e('Populaire', 'lemur'); ?></span>
+                    <?php if ($highlighted && $badge !== '') : ?>
+                        <span class="pill block-pricing__badge"><?php echo esc_html($badge); ?></span>
                     <?php endif; ?>
 
                     <h3 class="block-pricing__plan-name"><?php echo esc_html($name); ?></h3>
@@ -67,9 +68,7 @@ if (empty($plans)) {
                         <ul class="block-pricing__features">
                             <?php foreach ($features as $feature) : ?>
                                 <li class="block-pricing__feature">
-                                    <svg class="block-pricing__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                                        <polyline points="20 6 9 17 4 12"/>
-                                    </svg>
+                                    <?php lemur_the_ui_icon('check', ['width' => 18, 'height' => 18, 'class' => 'block-pricing__check']); ?>
                                     <?php echo esc_html($feature); ?>
                                 </li>
                             <?php endforeach; ?>
@@ -79,7 +78,7 @@ if (empty($plans)) {
                     <?php if ($cta_text && $cta_link) : ?>
                         <a
                             href="<?php echo esc_url($cta_link); ?>"
-                            class="btn <?php echo $highlighted ? 'btn--primary' : 'btn--outline'; ?> block-pricing__cta"
+                            class="btn <?php echo $highlighted ? 'btn--primary' : 'btn--secondary'; ?> block-pricing__cta"
                         >
                             <?php echo esc_html($cta_text); ?>
                         </a>

@@ -1,0 +1,161 @@
+/**
+ * Collectifs table
+ *
+ * Stacked cards below 1024px (one per collective), a four-column table above.
+ *
+ * @package Lemur
+ */
+
+.collectifs-table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+/* Column labels are repeated per cell through data-label while the table is stacked. */
+.collectifs-table__head {
+  display: none;
+}
+
+.collectifs-table tbody {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.collectifs-table__row {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  transition: background-color var(--transition-fast);
+}
+
+.collectifs-table__row:hover {
+  background-color: var(--color-bg-secondary);
+}
+
+.collectifs-table__cell {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  font-weight: var(--fontWeight-normal);
+  overflow-wrap: anywhere;
+}
+
+.collectifs-table__cell--empty {
+  display: none;
+}
+
+.collectifs-table__cell[data-label]::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: var(--spacing-1);
+  font-size: var(--fontSize-xs);
+  font-weight: var(--fontWeight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.collectifs-table__cell--name {
+  font-size: var(--fontSize-lg);
+}
+
+.collectifs-table__link {
+  font-weight: var(--fontWeight-bold);
+  color: var(--color-primary-600);
+}
+
+.collectifs-table__link:hover {
+  color: var(--color-primary-700);
+}
+
+.collectifs-table__cell--role {
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.collectifs-table__cell--list {
+  font-size: var(--fontSize-sm);
+  color: var(--color-text-body);
+}
+
+/* Above 1024px each row is a twelve-column grid, so the four columns of every
+   table of the page start on the same lines as the rest of the layout. */
+@media (min-width: 1024px) {
+  .collectifs-table__head,
+  .collectifs-table tbody {
+    display: block;
+  }
+
+  .collectifs-table__head tr,
+  .collectifs-table__row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0 var(--grid-gap);
+  }
+
+  .collectifs-table__head tr {
+    padding-block: var(--spacing-3);
+    border-bottom: 1.5px solid var(--color-text-primary);
+  }
+
+  .collectifs-table__row {
+    justify-items: stretch;
+    padding: var(--spacing-4) 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border-default);
+    border-radius: 0;
+  }
+
+  /* An empty cell keeps its place so the next one stays in its column. */
+  .collectifs-table__cell--empty {
+    display: block;
+  }
+
+  .collectifs-table__cell[data-label]::before {
+    content: none;
+  }
+
+  .collectifs-table__heading--name,
+  .collectifs-table__cell--name {
+    grid-column: span 3;
+  }
+
+  .collectifs-table__cell--name {
+    font-size: var(--fontSize-base);
+  }
+
+  .collectifs-table__heading--domain,
+  .collectifs-table__cell--domain {
+    grid-column: span 2;
+  }
+
+  /* The revealed address with its "Copier" button needs four columns until
+     the columns get wide enough for three. */
+  .collectifs-table__heading--role,
+  .collectifs-table__cell--role {
+    grid-column: span 3;
+  }
+
+  .collectifs-table__heading--list,
+  .collectifs-table__cell--list {
+    grid-column: span 4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .collectifs-table__heading--role,
+  .collectifs-table__cell--role {
+    grid-column: span 4;
+  }
+
+  .collectifs-table__heading--list,
+  .collectifs-table__cell--list {
+    grid-column: span 3;
+  }
+}

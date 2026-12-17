@@ -2,7 +2,7 @@
 /**
  * Block: Statistics / Chiffres clés
  *
- * Displays key statistics in a grid layout.
+ * Key figures in a row of columns.
  *
  * @package Lemur
  */
@@ -15,7 +15,6 @@ $index = lemur_get_block_index();
 $title = $data['title'] ?? __('Le club en chiffres', 'lemur');
 $stats = $data['stats'] ?? [];
 
-// Skip block if no stats
 if (empty($stats)) {
     return;
 }
@@ -32,36 +31,21 @@ if (empty($stats)) {
             </h2>
         <?php endif; ?>
 
-        <div class="block-stats__grid" role="list">
+        <ul class="block-stats__list">
             <?php foreach ($stats as $stat) : ?>
-                <div class="stat-item" role="listitem">
-                    <?php if (!empty($stat['icon'])) : ?>
-                        <span class="stat-item__icon" aria-hidden="true">
-                            <?php echo esc_html($stat['icon']); ?>
-                        </span>
-                    <?php endif; ?>
-
+                <li class="stat-item">
                     <span class="stat-item__value">
-                        <span
-                            class="stat-item__number"
-                            data-count="<?php echo esc_attr($stat['number'] ?? '0'); ?>"
-                        >
-                            <?php echo esc_html($stat['number'] ?? '0'); ?>
-                        </span>
+                        <span class="stat-item__number"><?php echo esc_html($stat['number'] ?? '0'); ?></span>
                         <?php if (!empty($stat['suffix'])) : ?>
-                            <span class="stat-item__suffix">
-                                <?php echo esc_html($stat['suffix']); ?>
-                            </span>
+                            <span class="stat-item__suffix"><?php echo esc_html($stat['suffix']); ?></span>
                         <?php endif; ?>
                     </span>
 
                     <?php if (!empty($stat['label'])) : ?>
-                        <span class="stat-item__label">
-                            <?php echo esc_html($stat['label']); ?>
-                        </span>
+                        <span class="stat-item__label"><?php echo esc_html($stat['label']); ?></span>
                     <?php endif; ?>
-                </div>
+                </li>
             <?php endforeach; ?>
-        </div>
+        </ul>
     </div>
 </section>

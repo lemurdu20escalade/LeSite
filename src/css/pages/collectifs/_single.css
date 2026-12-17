@@ -1,0 +1,116 @@
+/**
+ * Single collectif: reading column and practical information frame
+ *
+ * @package Lemur
+ */
+
+.collective-single__layout {
+  display: grid;
+  gap: var(--spacing-10) var(--grid-gap);
+}
+
+@media (min-width: 1024px) {
+  .collective-single__layout--with-aside {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+
+    & .collective-single__main {
+      grid-column: span 8;
+    }
+
+    & .collective-aside {
+      grid-column: span 4;
+    }
+  }
+}
+
+.collective-single__main {
+  max-width: 68ch;
+}
+
+.collective-single__section + .collective-single__section {
+  margin-top: var(--spacing-10);
+}
+
+.collective-single__heading {
+  margin: 0 0 var(--spacing-4);
+  font-size: var(--fontSize-2xl);
+}
+
+.collective-single__description {
+  font-size: var(--fontSize-lg);
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.collective-single__description > :last-child {
+  margin-bottom: 0;
+}
+
+.collective-single__objectives {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.collective-single__objectives li {
+  position: relative;
+  padding: var(--spacing-3) 0 var(--spacing-3) var(--spacing-6);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.collective-single__objectives li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--spacing-3) + 0.8em - 4px);
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-marker);
+  border-radius: var(--borderRadius-full);
+}
+
+/* ==========================================================================
+   Practical information
+   ========================================================================== */
+
+.collective-aside {
+  display: grid;
+  gap: var(--spacing-5);
+
+  @media (min-width: 1024px) {
+    position: sticky;
+    top: calc(var(--sticky-top) + var(--spacing-6));
+    transition: top var(--transition-base);
+  }
+}
+
+.collective-aside__title {
+  margin: 0;
+  font-size: var(--fontSize-xl);
+}
+
+.collective-aside__list {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+}
+
+.collective-aside__item {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-1);
+}
+
+.collective-aside__value {
+  max-width: 100%;
+  margin: 0;
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.collective-single__layout + .collective-single__nav {
+  margin-top: var(--spacing-12);
+}

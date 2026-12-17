@@ -1,25 +1,32 @@
 /**
  * Button Components
  *
- * Button styles following the design system.
- *
  * @package Lemur
  */
 
 /* Base button */
 .btn {
+  --button-padding-block: var(--spacing-2);
+  --button-label-offset: 0.0625rem;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-6);
+  min-height: 2.75rem;
+  /* Center the visible Poppins glyphs while preserving the button height. */
+  padding-block:
+    calc(var(--button-padding-block) + var(--button-label-offset))
+    calc(var(--button-padding-block) - var(--button-label-offset));
+  padding-inline: var(--spacing-6);
   font-family: var(--fontFamily-sans);
   font-size: var(--fontSize-base);
   font-weight: var(--fontWeight-semibold);
-  line-height: 1;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
-  border-radius: var(--borderRadius-md);
-  border: 2px solid transparent;
+  border-radius: var(--borderRadius-full);
+  border: 1.5px solid transparent;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -42,41 +49,52 @@
 
   &:hover {
     background-color: var(--color-bg-accent-hover);
-  }
-
-  &:focus-visible {
-    box-shadow: 0 0 0 3px var(--color-primary-200);
+    color: var(--color-text-inverse);
   }
 }
 
 /* Secondary button (outline) */
 .btn--secondary {
-  background-color: transparent;
-  color: var(--color-primary-600);
-  border-color: var(--color-primary-600);
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 
   &:hover {
-    background-color: var(--color-primary-50);
+    background-color: var(--color-bg-inverse);
+    border-color: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+}
+
+/* White button, for accent or dark backgrounds */
+.btn--inverse {
+  background-color: var(--color-white);
+  color: var(--color-primary-700);
+
+  &:hover {
+    background-color: var(--color-primary-800);
+    border-color: var(--inverse-button-hover-border, transparent);
+    color: var(--color-white);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 3px var(--color-primary-200);
+    outline-color: var(--color-white);
   }
 }
 
 /* Outline light button (for dark backgrounds) */
 .btn--outline-light {
   background-color: transparent;
-  color: white;
-  border-color: rgba(255, 255, 255, 0.8);
+  color: var(--color-white);
+  border-color: var(--color-white);
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: white;
+    background-color: var(--color-white);
+    color: var(--color-primary-800);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+    outline-color: var(--color-white);
   }
 }
 
@@ -87,10 +105,6 @@
 
   &:hover {
     background-color: var(--color-bg-secondary);
-  }
-
-  &:focus-visible {
-    box-shadow: 0 0 0 3px var(--color-primary-200);
   }
 }
 
@@ -110,12 +124,14 @@
 
 /* Button sizes */
 .btn--sm {
-  padding: var(--spacing-2) var(--spacing-4);
+  padding-inline: var(--spacing-4);
   font-size: var(--fontSize-sm);
 }
 
 .btn--lg {
-  padding: var(--spacing-4) var(--spacing-8);
+  --button-padding-block: var(--spacing-4);
+
+  padding-inline: var(--spacing-8);
   font-size: var(--fontSize-lg);
 }
 

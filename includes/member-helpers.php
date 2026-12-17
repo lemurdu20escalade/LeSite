@@ -1,8 +1,6 @@
 <?php
 /**
- * Member Area Helper Functions
- *
- * Global helper functions for the member area.
+ * Member area helper functions
  *
  * @package Lemur
  */
@@ -11,43 +9,14 @@ declare(strict_types=1);
 
 use Lemur\MemberArea\Access\Capabilities;
 use Lemur\MemberArea\Access\RolesManager;
-use Lemur\MemberArea\Access\AccessControl;
 use Lemur\MemberArea\Auth\BackupAuth;
 
-/**
- * Check if current user is a Lemur member
- *
- * @param int|null $user_id User ID or null for current user
- */
-function is_lemur_member(?int $user_id = null): bool
-{
-    return Capabilities::canAccessMemberArea($user_id);
-}
-
-/**
- * Check if current user is bureau member
- *
- * @param int|null $user_id User ID or null for current user
- */
 function is_lemur_bureau(?int $user_id = null): bool
 {
     return Capabilities::isBureau($user_id);
 }
 
 /**
- * Check if user is in a specific collectif
- *
- * @param string   $collectif Collectif name
- * @param int|null $user_id   User ID or null for current user
- */
-function lemur_user_in_collectif(string $collectif, ?int $user_id = null): bool
-{
-    return RolesManager::userInCollectif($collectif, $user_id);
-}
-
-/**
- * Get user's collectifs
- *
  * @param int|null $user_id User ID or null for current user
  * @return array<string>
  */
@@ -56,63 +25,16 @@ function lemur_user_collectifs(?int $user_id = null): array
     return RolesManager::getUserCollectifs($user_id);
 }
 
-/**
- * Get OAuth login URL
- */
-function lemur_get_oauth_login_url(): string
-{
-    // If OAuth2 plugin is configured, return its login URL
-    // For now, return the standard login URL
-    return AccessControl::getLoginUrl();
-}
-
-/**
- * Get member area login URL with redirect
- *
- * @param string|null $redirect_to URL to redirect to after login
- */
-function lemur_get_member_login_url(?string $redirect_to = null): string
-{
-    $login_url = AccessControl::getLoginUrl();
-
-    if ($redirect_to !== null) {
-        $login_url = add_query_arg('redirect_to', urlencode($redirect_to), $login_url);
-    }
-
-    return $login_url;
-}
-
-/**
- * Get member logout URL
- *
- * @param string|null $redirect_to URL to redirect to after logout
- */
 function lemur_get_member_logout_url(?string $redirect_to = null): string
 {
     return wp_logout_url($redirect_to ?? home_url('/'));
 }
 
-/**
- * Check if current authentication mode allows WordPress login
- */
 function lemur_allows_wp_login(): bool
 {
     return BackupAuth::isBackupModeActive();
 }
 
-/**
- * Check if OAuth2 authentication is enabled
- */
-function lemur_oauth2_enabled(): bool
-{
-    return BackupAuth::isOAuth2ModeActive();
-}
-
-/**
- * Get current user's display name for member area
- *
- * @param int|null $user_id User ID or null for current user
- */
 function lemur_get_member_name(?int $user_id = null): string
 {
     $user_id = $user_id ?? get_current_user_id();
@@ -138,46 +60,6 @@ function lemur_get_member_name(?int $user_id = null): string
 }
 
 /**
- * Get current member's role label
- *
- * @param int|null $user_id User ID or null for current user
- */
-function lemur_get_member_role_label(?int $user_id = null): string
-{
-    $user_id = $user_id ?? get_current_user_id();
-
-    if ($user_id === 0) {
-        return '';
-    }
-
-    if (Capabilities::isBureau($user_id)) {
-        return __('Bureau', 'lemur');
-    }
-
-    if (Capabilities::canAccessMemberArea($user_id)) {
-        return __('Membre', 'lemur');
-    }
-
-    return '';
-}
-
-/**
- * Check if member area page should be shown in menu
- */
-function lemur_show_member_menu(): bool
-{
-    // Always show for logged in members
-    if (is_lemur_member()) {
-        return true;
-    }
-
-    // Show login link for non-logged users
-    return true;
-}
-
-/**
- * Get member area menu items
- *
  * @return array<array{title: string, url: string, icon: string, slug: string, capability: string}>
  */
 function lemur_get_member_menu_items(): array
@@ -220,15 +102,12 @@ function lemur_get_member_menu_items(): array
         ],
     ];
 
-    // Filter by capability
     return array_filter($items, function ($item) {
         return current_user_can($item['capability']);
     });
 }
 
 /**
- * Render member area navigation
- *
  * @param string $current_page Current page slug for active state
  */
 function lemur_render_member_nav(string $current_page = ''): void
@@ -260,8 +139,6 @@ function lemur_render_member_nav(string $current_page = ''): void
 }
 
 /**
- * Get upcoming tasks for current user
- *
  * @param int      $limit   Number of tasks to return
  * @param int|null $user_id User ID or null for current user
  * @return array<WP_Post>
@@ -294,8 +171,6 @@ function lemur_get_upcoming_tasks(int $limit = 5, ?int $user_id = null): array
 }
 
 /**
- * Get recent documents
- *
  * @param int $limit Number of documents to return
  * @return array<WP_Post>
  */
@@ -313,11 +188,6 @@ function lemur_get_recent_documents(int $limit = 5): array
     ]);
 }
 
-/**
- * Format task due date for display
- *
- * @param int $task_id Task post ID
- */
 function lemur_format_task_due_date(int $task_id): string
 {
     if (!class_exists('Lemur\CustomPostTypes\Tasks')) {
@@ -367,8 +237,6 @@ function lemur_format_task_due_date(int $task_id): string
 }
 
 /**
- * Get events for a specific month (for calendar)
- *
  * @param int $month Month (1-12)
  * @param int $year  Year
  * @return array<string, array<WP_Post>> Events indexed by date (Y-m-d)
@@ -411,8 +279,6 @@ function lemur_get_events_for_month(int $month, int $year): array
 }
 
 /**
- * Get tasks for a specific month (for calendar)
- *
  * @param int $month Month (1-12)
  * @param int $year  Year
  * @return array<string, array<WP_Post>> Tasks indexed by date (Y-m-d)
@@ -459,8 +325,6 @@ function lemur_get_tasks_for_month(int $month, int $year): array
 }
 
 /**
- * Get calendar data for a month (events + tasks combined)
- *
  * @param int $month Month (1-12)
  * @param int $year  Year
  * @return array<string, array{events: array<WP_Post>, tasks: array<WP_Post>}>
@@ -470,7 +334,6 @@ function lemur_get_calendar_data(int $month, int $year): array
     $events = lemur_get_events_for_month($month, $year);
     $tasks = lemur_get_tasks_for_month($month, $year);
 
-    // Merge into single structure
     $all_dates = array_unique(array_merge(array_keys($events), array_keys($tasks)));
     sort($all_dates);
 
@@ -486,46 +349,3 @@ function lemur_get_calendar_data(int $month, int $year): array
     return $data;
 }
 
-/**
- * Check if we're on a member area page
- */
-function is_member_area_page(): bool
-{
-    return AccessControl::isProtectedPage();
-}
-
-/**
- * Get document download URL
- *
- * @param int $document_id Document post ID
- */
-function lemur_get_document_download_url(int $document_id): string
-{
-    return rest_url('lemur/v1/download/' . $document_id);
-}
-
-/**
- * Format document file size for display
- *
- * @param int $document_id Document post ID
- */
-function lemur_format_document_size(int $document_id): string
-{
-    if (!class_exists('Lemur\CustomPostTypes\Documents')) {
-        return '';
-    }
-
-    $file_id = carbon_get_post_meta($document_id, \Lemur\CustomPostTypes\Documents::FIELD_FILE);
-
-    if (empty($file_id)) {
-        return '';
-    }
-
-    $file_path = get_attached_file((int) $file_id);
-
-    if (!$file_path || !file_exists($file_path)) {
-        return '';
-    }
-
-    return size_format(filesize($file_path));
-}

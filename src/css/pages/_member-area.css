@@ -1,8 +1,7 @@
 /**
  * Member Area Dashboard
  *
- * Light theme with organic climbing-inspired aesthetics.
- * Bento-grid layout with staggered entrance animations.
+ * Dashboard and its sub-pages: documents, directory, calendar, tasks.
  *
  * @package Lemur
  */
@@ -1895,8 +1894,7 @@
 }
 
 /* ============================================
-   Task Detail Modal - Redesigned
-   Modern, clean aesthetic with smooth animations
+   Task Detail Modal
    ============================================ */
 
 .task-modal {
@@ -1924,7 +1922,7 @@
   pointer-events: none;
 }
 
-/* Backdrop with subtle blur */
+/* Backdrop */
 .task-modal__backdrop {
   position: fixed;
   inset: 0;
@@ -1937,7 +1935,7 @@
   -webkit-backdrop-filter: blur(8px) saturate(180%);
 }
 
-/* Container with entrance animation */
+/* Container */
 .task-modal__container {
   position: relative;
   width: 100%;
@@ -1952,7 +1950,7 @@
   transform: translateY(0) scale(1);
 }
 
-/* Content card with layered shadows */
+/* Content card */
 .task-modal__content {
   background: #ffffff;
   border-radius: 20px;
@@ -2001,7 +1999,7 @@
   flex-wrap: wrap;
 }
 
-/* Priority badges with refined styling */
+/* Priority badges */
 .task-modal__priority {
   display: inline-flex;
   align-items: center;
@@ -2067,7 +2065,7 @@
   opacity: 0.7;
 }
 
-/* Close button with hover effect */
+/* Close button */
 .task-modal__close {
   display: flex;
   align-items: center;
@@ -2238,7 +2236,7 @@
   padding: 0;
 }
 
-/* Checklist item - simple row */
+/* Checklist item */
 .task-modal__checklist-item {
   display: flex;
   align-items: center;

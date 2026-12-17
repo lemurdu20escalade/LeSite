@@ -9,25 +9,62 @@
 
 :root {
   /* Text colors */
-  --color-text-primary: var(--color-neutral-900);
+  --color-text-primary: var(--color-neutral-800);
+  --color-text-body: var(--color-neutral-600);
   --color-text-secondary: var(--color-neutral-600);
-  --color-text-muted: var(--color-neutral-400);
-  --color-text-inverse: var(--color-neutral-50);
+  --color-text-muted: var(--color-neutral-500);
+  --color-text-inverse: var(--color-white);
   --color-text-link: var(--color-primary-600);
   --color-text-link-hover: var(--color-primary-700);
 
+  /* Headings read this so a dark container can flip them without fighting the global h1-h6 rule */
+  --color-heading: var(--color-text-primary);
+
   /* Background colors */
-  --color-bg-primary: var(--color-neutral-50);
+  --color-bg-primary: var(--color-white);
   --color-bg-secondary: var(--color-neutral-100);
   --color-bg-tertiary: var(--color-neutral-200);
-  --color-bg-inverse: var(--color-neutral-900);
-  --color-bg-accent: var(--color-primary-500);
-  --color-bg-accent-hover: var(--color-primary-600);
+  --color-bg-inverse: var(--color-primary-800);
+  --color-bg-accent: var(--color-accent-600);
+  --color-bg-accent-hover: var(--color-accent-700);
+  --color-bg-accent-soft: var(--color-primary-50);
 
   /* Border colors */
   --color-border-default: var(--color-neutral-200);
   --color-border-strong: var(--color-neutral-300);
-  --color-border-focus: var(--color-primary-500);
+  --color-border-focus: var(--color-primary-600);
+  --color-focus: var(--color-primary-600);
+
+  /* Red accent: markers, numbers, rails and highlighted cards */
+  --color-marker: var(--color-accent-600);
+  --color-text-accent: var(--color-accent-700);
+  --border-accent: 2px solid var(--color-marker);
+
+  /* Shorthand aliases read by component stylesheets */
+  --color-primary: var(--color-primary-600);
+  --color-primary-dark: var(--color-primary-700);
+  --color-primary-darker: var(--color-primary-800);
+  --color-primary-rgb: 28 87 158;
+  --color-primary-500-rgb: 34 104 190;
+  --color-background: var(--color-bg-primary);
+  --color-text-tertiary: var(--color-text-muted);
+  --color-secondary-50: var(--color-neutral-100);
+  --color-secondary-500: var(--color-primary-600);
+  --color-gray-100: var(--color-neutral-100);
+  --color-gray-200: var(--color-neutral-200);
+  --color-gray-300: var(--color-neutral-300);
+  --color-gray-400: var(--color-neutral-400);
+  --color-gray-500: var(--color-neutral-500);
+  --color-gray-600: var(--color-neutral-600);
+  --color-gray-700: var(--color-neutral-700);
+  --color-gray-800: var(--color-neutral-800);
+  --radius-sm: var(--borderRadius-sm);
+  --radius-md: var(--borderRadius-md);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-size-xs: var(--fontSize-xs);
+  --font-size-sm: var(--fontSize-sm);
+  --font-size-base: var(--fontSize-base);
+  --transition-normal: var(--transition-base);
 
   /* State colors */
   --color-state-error: var(--color-error-500);
@@ -48,6 +85,5 @@
   --color-state-info-text: #1e40af;
 
   /* Footer colors */
-  --color-footer-border: var(--color-neutral-700);
   --color-footer-muted: var(--color-neutral-400);
 }

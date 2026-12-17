@@ -1,0 +1,196 @@
+/**
+ * Block: Adhesion Formules
+ *
+ * Membership formulas with their price tiers.
+ *
+ * @package Lemur
+ */
+
+.block-adhesion-formules {
+  padding-block: var(--section-space);
+}
+
+.block-adhesion-formules__header {
+  max-width: 60ch;
+  margin-bottom: var(--spacing-8);
+}
+
+.block-adhesion-formules__title {
+  margin-bottom: var(--spacing-3);
+}
+
+.block-adhesion-formules__intro {
+  margin-bottom: 0;
+  font-size: var(--fontSize-lg);
+}
+
+.block-adhesion-formules__note {
+  margin: var(--spacing-6) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}
+
+/* ==========================================================================
+   Prix conscient banner
+   ========================================================================== */
+
+.prix-conscient-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-10);
+
+  & h3 {
+    margin-bottom: var(--spacing-2);
+    font-size: var(--fontSize-lg);
+  }
+
+  & p {
+    max-width: 70ch;
+    margin: 0;
+  }
+}
+
+.prix-conscient-banner__icon {
+  flex-shrink: 0;
+  color: var(--color-primary-600);
+
+  @media (max-width: 639px) {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Formula cards
+   ========================================================================== */
+
+.formules-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.formule-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-6);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--borderRadius-lg);
+  background-color: var(--color-bg-primary);
+}
+
+.formule-card--highlighted {
+  border: 2px solid var(--color-primary-600);
+}
+
+.formule-card__badge {
+  position: absolute;
+  top: var(--spacing-5);
+  right: var(--spacing-5);
+  color: var(--color-primary-700);
+}
+
+/* Keeps a long formula name clear of the badge. */
+.formule-card--highlighted .formule-card__header {
+  padding-right: 6.5rem;
+}
+
+.formule-card__header {
+  margin-bottom: var(--spacing-4);
+}
+
+.formule-card__name {
+  margin-bottom: var(--spacing-1);
+  font-size: var(--fontSize-xl);
+}
+
+.formule-card__description {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}
+
+.formule-card__price-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-2);
+  margin-bottom: var(--spacing-5);
+  padding-bottom: var(--spacing-5);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.formule-card__price-from,
+.formule-card__price-to,
+.formule-card__price-period {
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-sm);
+}
+
+.formule-card__price-min,
+.formule-card__price-max {
+  color: var(--color-text-primary);
+  font-size: var(--fontSize-3xl);
+  font-weight: var(--fontWeight-extrabold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.formule-card__paliers {
+  margin-bottom: var(--spacing-5);
+}
+
+.formule-card__paliers-label {
+  display: block;
+  margin-bottom: var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--fontSize-xs);
+  font-weight: var(--fontWeight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.paliers-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.palier-chip {
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--borderRadius-full);
+  background-color: var(--color-primary-50);
+  color: var(--color-text-primary);
+  font-size: var(--fontSize-sm);
+  font-weight: var(--fontWeight-semibold);
+}
+
+.formule-card__details {
+  flex-grow: 1;
+  margin: 0 0 var(--spacing-6);
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-2);
+    padding: var(--spacing-1) 0;
+    font-size: var(--fontSize-sm);
+  }
+
+  & .check-icon {
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+    color: var(--color-primary-600);
+  }
+}
+
+.formule-card__cta {
+  margin-top: auto;
+}

@@ -2,7 +2,8 @@
 /**
  * Block: Call to Action
  *
- * Attention-grabbing CTA section.
+ * Call-to-action band. Shares the `.cta-band` markup with the homepage
+ * section (sections/cta-adhesion.php).
  *
  * @package Lemur
  */
@@ -16,20 +17,13 @@ $description = $data['description'] ?? '';
 $button_text = $data['button_text'] ?? '';
 $button_link = $data['button_link'] ?? '';
 $block_id = 'cta-' . lemur_get_block_index();
-$classes = ['block-cta'];
+$classes = ['cta-band'];
 $style_parts = [];
 
-// Sanitize background color
-$bg_color = lemur_sanitize_css_color($data['background_color'] ?? '');
-if ($bg_color) {
-    $style_parts[] = "background-color: {$bg_color}";
-}
-
-// Sanitize background image URL
 $bg_image = lemur_sanitize_css_url($data['background_image'] ?? '');
 if ($bg_image) {
     $style_parts[] = "background-image: url('{$bg_image}')";
-    $classes[] = 'block-cta--has-bg-image';
+    $classes[] = 'cta-band--has-bg-image';
 }
 
 $style = implode('; ', $style_parts);
@@ -40,18 +34,23 @@ $style = implode('; ', $style_parts);
     class="<?php echo esc_attr(implode(' ', $classes)); ?>"
     <?php echo $style ? 'style="' . esc_attr($style) . '"' : ''; ?>
 >
-    <div class="block-cta__container container">
-        <?php if ($title) : ?>
-            <h2 class="block-cta__title"><?php echo esc_html($title); ?></h2>
-        <?php endif; ?>
+    <div class="container cta-band__inner">
+        <?php if ($title || $description) : ?>
+            <div class="cta-band__content">
+                <?php if ($title) : ?>
+                    <h2 class="cta-band__title"><?php echo esc_html($title); ?></h2>
+                <?php endif; ?>
 
-        <?php if ($description) : ?>
-            <p class="block-cta__description"><?php echo esc_html($description); ?></p>
+                <?php if ($description) : ?>
+                    <p class="cta-band__text"><?php echo esc_html($description); ?></p>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
 
         <?php if ($button_text && $button_link) : ?>
-            <a href="<?php echo esc_url($button_link); ?>" class="btn btn--primary btn--lg block-cta__button">
+            <a href="<?php echo esc_url($button_link); ?>" class="btn btn--inverse btn--lg cta-band__button">
                 <?php echo esc_html($button_text); ?>
+                <?php lemur_the_ui_icon('arrow-right'); ?>
             </a>
         <?php endif; ?>
     </div>

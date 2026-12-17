@@ -1,0 +1,16 @@
+/**
+ * Keep a long address inside its directory column.
+ *
+ * @package Lemur
+ */
+
+.collectifs-table .lemur-email,
+.collectifs-cta__frame > .lemur-email {
+  display: block;
+  min-width: 0;
+}
+
+/* Preserve the start of the link when the call to action reveals its address. */
+.collectifs-cta__frame > .lemur-email {
+  flex: 0 1 19rem;
+}

@@ -20,71 +20,89 @@ while (have_posts()) :
     $gallery = $post_meta['gallery'];
     $location = $post_meta['location'];
     $participants = $post_meta['participants'];
+    $previous_post = get_previous_post();
+    $next_post = get_next_post();
+    $actu_url = lemur_get_page_permalink('actus') ?? lemur_get_page_permalink('actu');
+    $has_cover = has_post_thumbnail();
 ?>
 
-<main id="main" class="site-main">
+<main id="main-content" class="site-main">
     <article id="post-<?php the_ID(); ?>" <?php post_class('single-post'); ?>>
+        <header class="page-header<?php echo $has_cover ? ' page-header--cover' : ''; ?>">
+            <?php if ($has_cover) : ?>
+                <div class="single-post__cover">
+                    <?php the_post_thumbnail('lemur-hero', ['class' => 'cover-parallax', 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '100vw']); ?>
+                </div>
+            <?php endif; ?>
 
-        <?php if (has_post_thumbnail()) : ?>
-            <div class="single-post__hero">
-                <?php the_post_thumbnail('lemur-hero'); ?>
+            <div class="container">
+                <p class="eyebrow">
+                    <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('j F Y')); ?></time>
+                </p>
+                <h1 class="page-header__title"><?php the_title(); ?></h1>
+
+                <?php if ($location || $participants) : ?>
+                    <ul class="single-post__meta">
+                        <?php if ($location) : ?>
+                            <li class="single-post__meta-item">
+                                <?php lemur_the_ui_icon('location', ['width' => 16, 'height' => 16]); ?>
+                                <span class="sr-only"><?php esc_html_e('Lieu :', 'lemur'); ?></span>
+                                <?php echo esc_html($location); ?>
+                            </li>
+                        <?php endif; ?>
+
+                        <?php if ($participants) : ?>
+                            <li class="single-post__meta-item">
+                                <?php lemur_the_ui_icon('users', ['width' => 16, 'height' => 16]); ?>
+                                <span class="sr-only"><?php esc_html_e('Participants :', 'lemur'); ?></span>
+                                <?php echo esc_html($participants); ?>
+                            </li>
+                        <?php endif; ?>
+                    </ul>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
+        </header>
 
         <div class="container">
-            <header class="single-post__header">
-                <div class="single-post__meta">
-                    <time class="single-post__date" datetime="<?php echo esc_attr(get_the_date('c')); ?>">
-                        <?php echo esc_html(get_the_date('j F Y')); ?>
-                    </time>
-
-                    <?php if ($location) : ?>
-                        <span class="single-post__location">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                <circle cx="12" cy="10" r="3"></circle>
-                            </svg>
-                            <?php echo esc_html($location); ?>
-                        </span>
-                    <?php endif; ?>
-
-                    <?php if ($participants) : ?>
-                        <span class="single-post__participants">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                            </svg>
-                            <?php echo esc_html($participants); ?>
-                        </span>
-                    <?php endif; ?>
-                </div>
-
-                <h1 class="single-post__title"><?php the_title(); ?></h1>
-            </header>
-
-            <div class="single-post__content prose">
+            <div class="single-post__content">
                 <?php the_content(); ?>
             </div>
 
             <?php if (!empty($gallery)) : ?>
-                <section class="single-post__gallery">
-                    <h2 class="single-post__gallery-title"><?php esc_html_e('Photos', 'lemur'); ?></h2>
+                <section class="single-post__gallery" aria-label="<?php esc_attr_e('Galerie de photos', 'lemur'); ?>">
                     <div class="gallery-grid gallery-grid--3">
-                        <?php foreach ($gallery as $image_id) :
-                            $image_url = wp_get_attachment_image_url($image_id, 'lemur-gallery-full');
+                        <?php
+                        $gallery_count = count($gallery);
+                        foreach (array_values($gallery) as $gallery_position => $image_id) :
+                            $image_full = wp_get_attachment_image_src($image_id, 'lemur-gallery-full');
+                            if ($image_full === false) {
+                                continue;
+                            }
+                            [$image_url, $image_width, $image_height] = $image_full;
                             $image_thumb = wp_get_attachment_image_url($image_id, 'lemur-gallery-thumb');
-                            $image_alt = get_post_meta($image_id, '_wp_attachment_image_alt', true);
+                            $image_alt = (string) get_post_meta($image_id, '_wp_attachment_image_alt', true);
                             $image_caption = wp_get_attachment_caption($image_id);
+                            /* translators: 1: position of the photo, 2: number of photos */
+                            $image_label = sprintf(__('Agrandir la photo %1$d sur %2$d', 'lemur'), $gallery_position + 1, $gallery_count);
+                            if ($image_alt !== '') {
+                                $image_label .= ' : ' . $image_alt;
+                            }
                         ?>
+                            <?php // The viewer reads its photos from these attributes: larger files for dense screens, and a small uncropped version shown while the photo loads. ?>
                             <a href="<?php echo esc_url($image_url); ?>"
-                               class="gallery-grid__item glightbox"
+                               class="gallery-grid__item"
+                               aria-label="<?php echo esc_attr($image_label); ?>"
+                               aria-haspopup="dialog"
                                data-lightbox="post-gallery"
-                               data-gallery="post-gallery"
-                               data-title="<?php echo esc_attr($image_caption ?: $image_alt); ?>">
+                               data-width="<?php echo esc_attr((string) $image_width); ?>"
+                               data-height="<?php echo esc_attr((string) $image_height); ?>"
+                               data-srcset="<?php echo esc_attr((string) wp_get_attachment_image_srcset($image_id, 'lemur-gallery-full')); ?>"
+                               data-preview="<?php echo esc_url((string) wp_get_attachment_image_url($image_id, 'medium')); ?>"
+                               data-title="<?php echo esc_attr($image_caption ?: ''); ?>">
                                 <img src="<?php echo esc_url($image_thumb); ?>"
                                      alt="<?php echo esc_attr($image_alt); ?>"
+                                     width="300"
+                                     height="300"
                                      loading="lazy">
                             </a>
                         <?php endforeach; ?>
@@ -93,13 +111,36 @@ while (have_posts()) :
             <?php endif; ?>
 
             <footer class="single-post__footer">
-                <a href="<?php echo esc_url(get_permalink(get_page_by_path('actu'))); ?>" class="single-post__back">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="19" y1="12" x2="5" y2="12"></line>
-                        <polyline points="12 19 5 12 12 5"></polyline>
-                    </svg>
-                    <?php esc_html_e('Retour aux actualités', 'lemur'); ?>
-                </a>
+                <?php if ($previous_post || $next_post) : ?>
+                    <nav class="post-nav" aria-label="<?php esc_attr_e('Article précédent et suivant', 'lemur'); ?>">
+                        <?php if ($previous_post) : ?>
+                            <a href="<?php echo esc_url(get_permalink($previous_post)); ?>" class="post-nav__link post-nav__link--previous" rel="prev">
+                                <span class="post-nav__label">
+                                    <?php lemur_the_ui_icon('chevron-left', ['width' => 16, 'height' => 16]); ?>
+                                    <?php esc_html_e('Article précédent', 'lemur'); ?>
+                                </span>
+                                <span class="post-nav__title"><?php echo esc_html(get_the_title($previous_post)); ?></span>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($next_post) : ?>
+                            <a href="<?php echo esc_url(get_permalink($next_post)); ?>" class="post-nav__link post-nav__link--next" rel="next">
+                                <span class="post-nav__label">
+                                    <?php esc_html_e('Article suivant', 'lemur'); ?>
+                                    <?php lemur_the_ui_icon('chevron-right', ['width' => 16, 'height' => 16]); ?>
+                                </span>
+                                <span class="post-nav__title"><?php echo esc_html(get_the_title($next_post)); ?></span>
+                            </a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
+
+                <?php if ($actu_url !== null) : ?>
+                    <a href="<?php echo esc_url($actu_url); ?>" class="single-post__back">
+                        <?php lemur_the_ui_icon('chevron-left', ['width' => 16, 'height' => 16]); ?>
+                        <?php esc_html_e('Retour aux actualités', 'lemur'); ?>
+                    </a>
+                <?php endif; ?>
             </footer>
         </div>
     </article>

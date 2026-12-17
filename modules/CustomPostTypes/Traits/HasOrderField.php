@@ -11,14 +11,9 @@ declare(strict_types=1);
 
 namespace Lemur\CustomPostTypes\Traits;
 
-/**
- * Trait for CPTs that need an order/priority field
- */
 trait HasOrderField
 {
     /**
-     * Get order options for select field
-     *
      * @param int $max Maximum order value
      * @return array<string, string>
      */

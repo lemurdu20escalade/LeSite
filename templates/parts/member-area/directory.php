@@ -1,8 +1,8 @@
 <?php
 /**
- * Annuaire des membres
+ * Member area: directory.
  *
- * RGPD compliant: displays first names only.
+ * First names only, for GDPR compliance.
  *
  * @package Lemur
  */
@@ -13,15 +13,12 @@ defined('ABSPATH') || exit;
 
 use Lemur\Rest\MembersEndpoint;
 
-// Get all members
 $members = MembersEndpoint::getAllMembers();
 $available_letters = MembersEndpoint::getAvailableLetters();
 
-// Get current filter
 $current_letter = isset($_GET['letter']) ? strtoupper(sanitize_text_field($_GET['letter'])) : '';
 $search_query = isset($_GET['search']) ? sanitize_text_field($_GET['search']) : '';
 
-// Filter members if needed
 if (!empty($current_letter)) {
     $members = array_filter($members, function ($member) use ($current_letter) {
         return ($member['initial'] ?? '') === $current_letter;
@@ -34,7 +31,6 @@ if (!empty($search_query)) {
     });
 }
 
-// Group by letter
 $grouped = [];
 foreach ($members as $member) {
     $letter = $member['initial'] ?? '#';
@@ -47,7 +43,6 @@ ksort($grouped);
 ?>
 
 <div class="member-directory">
-    <!-- Header -->
     <header class="directory__header">
         <h1 class="directory__title"><?php esc_html_e('Annuaire des membres', 'lemur'); ?></h1>
         <p class="directory__count">
@@ -61,12 +56,9 @@ ksort($grouped);
         </p>
     </header>
 
-    <!-- Navigation -->
     <?php lemur_render_member_nav('annuaire'); ?>
 
-    <!-- Search & Filter -->
     <div class="directory__filters">
-        <!-- Search -->
         <form method="get" class="directory__search" role="search">
             <label for="member-search" class="screen-reader-text">
                 <?php esc_html_e('Rechercher un membre', 'lemur'); ?>
@@ -88,7 +80,6 @@ ksort($grouped);
             </button>
         </form>
 
-        <!-- Alphabet Index -->
         <nav class="directory__alphabet" aria-label="<?php esc_attr_e('Index alphabétique', 'lemur'); ?>">
             <a href="<?php echo esc_url(remove_query_arg(['letter', 'search'])); ?>"
                class="directory__letter <?php echo empty($current_letter) ? 'directory__letter--active' : ''; ?>">
@@ -102,16 +93,17 @@ ksort($grouped);
                 if ($is_active) $class .= ' directory__letter--active';
                 if (!$has_members) $class .= ' directory__letter--empty';
                 ?>
-                <a href="<?php echo $has_members ? esc_url(add_query_arg('letter', $letter)) : '#'; ?>"
-                   class="<?php echo esc_attr($class); ?>"
-                   <?php echo !$has_members ? 'aria-disabled="true"' : ''; ?>>
-                    <?php echo esc_html($letter); ?>
-                </a>
+                <?php if ($has_members) : ?>
+                    <a href="<?php echo esc_url(add_query_arg('letter', $letter)); ?>" class="<?php echo esc_attr($class); ?>">
+                        <?php echo esc_html($letter); ?>
+                    </a>
+                <?php else : ?>
+                    <span class="<?php echo esc_attr($class); ?>"><?php echo esc_html($letter); ?></span>
+                <?php endif; ?>
             <?php endforeach; ?>
         </nav>
     </div>
 
-    <!-- Members List -->
     <?php if (!empty($grouped)): ?>
         <div class="directory__list">
             <?php foreach ($grouped as $letter => $letter_members): ?>
@@ -169,7 +161,6 @@ ksort($grouped);
         </div>
     <?php endif; ?>
 
-    <!-- RGPD Notice -->
     <footer class="directory__footer">
         <p class="directory__privacy">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

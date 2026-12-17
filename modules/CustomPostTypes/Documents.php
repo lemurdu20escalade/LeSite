@@ -17,46 +17,26 @@ use Carbon_Fields\Field;
 use Lemur\CustomPostTypes\Traits\HasDefaultTerms;
 use Lemur\MemberArea\Access\Capabilities;
 
-/**
- * Documents CPT for member area
- */
 class Documents
 {
     use HasDefaultTerms;
 
-    /**
-     * Post type slug
-     */
     public const POST_TYPE = 'lemur_documents';
 
-    /**
-     * Taxonomy slug
-     */
     public const TAXONOMY = 'type-document';
 
-    /**
-     * Field keys
-     */
     public const FIELD_FILE = 'document_file';
     public const FIELD_DESCRIPTION = 'document_description';
     public const FIELD_VISIBILITY = 'document_visibility';
     public const FIELD_YEAR = 'document_year';
     public const FIELD_DOWNLOAD_COUNT = 'document_downloads';
+    private const PRIVATE_FILE_META = '_lemur_private_document_file';
 
-    /**
-     * Visibility constants
-     */
     public const VISIBILITY_MEMBERS = 'members';
     public const VISIBILITY_BUREAU = 'bureau';
 
-    /**
-     * Download token lifetime in seconds (1 hour)
-     */
     private const DOWNLOAD_TOKEN_LIFETIME = 3600;
 
-    /**
-     * Allowed MIME types for uploads
-     */
     public const ALLOWED_MIME_TYPES = [
         'application/pdf',
         'application/msword',
@@ -70,27 +50,23 @@ class Documents
         'image/png',
     ];
 
-    /**
-     * Initialize the Documents CPT
-     */
     public static function init(): void
     {
         add_action('init', [self::class, 'register'], 10);
         add_action('init', [self::class, 'registerTaxonomy'], 10);
         add_action('carbon_fields_register_fields', [self::class, 'registerFields'], 10);
         add_action('rest_api_init', [self::class, 'registerRestRoutes'], 10);
+        add_action('add_meta_boxes_' . self::POST_TYPE, [self::class, 'addFileMetaBox']);
+        add_action('post_edit_form_tag', [self::class, 'enableFileUpload']);
+        add_action('save_post_' . self::POST_TYPE, [self::class, 'savePrivateUpload']);
+        add_action('admin_notices', [self::class, 'showUploadError']);
 
-        // Admin columns
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [self::class, 'addAdminColumns'], 10);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [self::class, 'renderAdminColumns'], 10, 2);
 
-        // Restrict access to edit documents
         add_filter('user_has_cap', [self::class, 'filterCapabilities'], 10, 4);
     }
 
-    /**
-     * Register the post type
-     */
     public static function register(): void
     {
         $labels = [
@@ -129,9 +105,6 @@ class Documents
         register_post_type(self::POST_TYPE, $args);
     }
 
-    /**
-     * Register the document type taxonomy
-     */
     public static function registerTaxonomy(): void
     {
         $labels = [
@@ -158,13 +131,9 @@ class Documents
 
         register_taxonomy(self::TAXONOMY, [self::POST_TYPE], $args);
 
-        // Add default terms
         self::insertDefaultTerms();
     }
 
-    /**
-     * Insert default taxonomy terms
-     */
     private static function insertDefaultTerms(): void
     {
         self::insertTermsOnce(self::TAXONOMY, [
@@ -177,24 +146,12 @@ class Documents
         ]);
     }
 
-    /**
-     * Register Carbon Fields for documents
-     */
     public static function registerFields(): void
     {
         Container::make('post_meta', __('Détails du document', 'lemur'))
             ->where('post_type', '=', self::POST_TYPE)
-            ->add_fields([
-                Field::make('file', self::FIELD_FILE, __('Fichier', 'lemur'))
-                    ->set_type(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'jpg', 'jpeg', 'png'])
-                    ->set_required(true)
-                    ->set_help_text(__('Formats acceptés : PDF, Word, Excel, PowerPoint, texte, images', 'lemur')),
-
-                Field::make('textarea', self::FIELD_DESCRIPTION, __('Description', 'lemur'))
-                    ->set_rows(3)
-                    ->set_help_text(__('Brève description du contenu du document', 'lemur')),
-
-                Field::make('select', self::FIELD_VISIBILITY, __('Visibilité', 'lemur'))
+            ->add_tab(__('Informations et accès', 'lemur'), [
+                Field::make('select', self::FIELD_VISIBILITY, __('Accès au document', 'lemur'))
                     ->set_options([
                         self::VISIBILITY_MEMBERS => __('Tous les membres', 'lemur'),
                         self::VISIBILITY_BUREAU  => __('Bureau uniquement', 'lemur'),
@@ -207,20 +164,160 @@ class Documents
                     ->set_attribute('min', '2000')
                     ->set_attribute('max', (string) ((int) date('Y') + 1))
                     ->set_default_value(date('Y'))
-                    ->set_width(25),
+                    ->set_width(50),
 
-                Field::make('text', self::FIELD_DOWNLOAD_COUNT, __('Téléchargements', 'lemur'))
+                Field::make('textarea', self::FIELD_DESCRIPTION, __('Description', 'lemur'))
+                    ->set_rows(3)
+                    ->set_help_text(__('Brève description du contenu du document', 'lemur')),
+            ])
+            ->add_tab(__('Statistiques', 'lemur'), [
+                Field::make('text', self::FIELD_DOWNLOAD_COUNT, __('Nombre de téléchargements', 'lemur'))
                     ->set_attribute('type', 'number')
                     ->set_attribute('readOnly', true)
                     ->set_default_value('0')
-                    ->set_width(25)
-                    ->set_help_text(__('Compteur automatique', 'lemur')),
+                    ->set_help_text(__('Le compteur est mis à jour automatiquement lors des téléchargements.', 'lemur')),
             ]);
     }
 
-    /**
-     * Register REST API routes for document downloads
-     */
+    public static function addFileMetaBox(): void
+    {
+        add_meta_box('lemur-private-document', __('Fichier privé', 'lemur'), [self::class, 'renderFileMetaBox'], self::POST_TYPE, 'normal', 'high');
+    }
+
+    public static function enableFileUpload(\WP_Post $post): void
+    {
+        if ($post->post_type === self::POST_TYPE) {
+            echo ' enctype="multipart/form-data"';
+        }
+    }
+
+    public static function renderFileMetaBox(\WP_Post $post): void
+    {
+        $file = self::getPrivateFile($post->ID);
+        if ($file !== null) {
+            echo '<p>' . esc_html($file['name']) . '</p>';
+        } elseif (get_post_meta($post->ID, '_' . self::FIELD_FILE, true)) {
+            echo '<p>' . esc_html__('Ce document attend la migration de son fichier vers le stockage privé.', 'lemur') . '</p>';
+        }
+
+        if (self::getPrivateDirectory() === null) {
+            echo '<p>' . esc_html__('Configurez le dossier privé des documents avant d’ajouter un fichier.', 'lemur') . '</p>';
+            return;
+        }
+
+        wp_nonce_field('lemur_private_document_' . $post->ID, 'lemur_private_document_nonce', false);
+        echo '<label for="lemur_private_document_file">' . esc_html__('Choisir un fichier', 'lemur') . '</label> ';
+        echo '<input id="lemur_private_document_file" name="lemur_private_document_file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png">';
+    }
+
+    public static function savePrivateUpload(int $post_id): void
+    {
+        $upload = $_FILES['lemur_private_document_file'] ?? null;
+        $nonce = $_POST['lemur_private_document_nonce'] ?? null;
+        if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE
+            || !is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'lemur_private_document_' . $post_id)
+            || !current_user_can('edit_post', $post_id) || wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+            return;
+        }
+
+        if (!self::storePrivateUpload($post_id, $upload)) {
+            add_filter('redirect_post_location', static function (string $location): string {
+                return add_query_arg('lemur_document_file_error', '1', $location);
+            });
+        }
+    }
+
+    public static function showUploadError(): void
+    {
+        if (get_current_screen()?->post_type === self::POST_TYPE && isset($_GET['lemur_document_file_error'])) {
+            echo '<div class="notice notice-error"><p>' . esc_html__('Le fichier privé n’a pas été enregistré. Vérifiez le format, la taille et la configuration du stockage.', 'lemur') . '</p></div>';
+        }
+    }
+
+    private static function storePrivateUpload(int $post_id, array $upload): bool
+    {
+        $directory = self::getPrivateDirectory();
+        $source = $upload['tmp_name'] ?? null;
+        $original = $upload['name'] ?? null;
+        if ($directory === null || ($upload['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($source)
+            || !is_uploaded_file($source) || !is_string($original) || filesize($source) > wp_max_upload_size()) {
+            return false;
+        }
+
+        $name = sanitize_file_name($original);
+        $type = wp_check_filetype_and_ext($source, $name)['type'] ?? null;
+        if ($name === '' || !in_array($type, self::ALLOWED_MIME_TYPES, true)) {
+            return false;
+        }
+
+        $key = bin2hex(random_bytes(24));
+        $path = $directory . DIRECTORY_SEPARATOR . $key . '.dat';
+        if (!move_uploaded_file($source, $path)) {
+            return false;
+        }
+
+        if (!chmod($path, 0600) || !update_post_meta($post_id, self::PRIVATE_FILE_META, ['key' => $key, 'name' => $name, 'mime' => $type])) {
+            wp_delete_file($path);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static function getPrivateDirectory(): ?string
+    {
+        $configured = defined('LEMUR_PRIVATE_DOCUMENTS_DIR') ? constant('LEMUR_PRIVATE_DOCUMENTS_DIR') : null;
+        $directory = is_string($configured) ? realpath($configured) : false;
+        if ($directory === false || $directory === DIRECTORY_SEPARATOR || !is_dir($directory) || !is_readable($directory)) {
+            return null;
+        }
+
+        foreach ([$_SERVER['DOCUMENT_ROOT'] ?? '', ABSPATH, WP_CONTENT_DIR] as $path) {
+            $root = $path !== '' ? realpath($path) : false;
+            if ($root !== false && ($directory === $root || str_starts_with($directory, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR))) {
+                return null;
+            }
+        }
+
+        return $directory;
+    }
+
+    private static function getPrivateFile(int $post_id): ?array
+    {
+        $directory = self::getPrivateDirectory();
+        $file = get_post_meta($post_id, self::PRIVATE_FILE_META, true);
+        if ($directory === null || !is_array($file) || !is_string($file['key'] ?? null)
+            || !preg_match('/\A[a-f0-9]{48}\z/', $file['key']) || !is_string($file['name'] ?? null)
+            || !in_array($file['mime'] ?? null, self::ALLOWED_MIME_TYPES, true)) {
+            return null;
+        }
+
+        $path = $directory . DIRECTORY_SEPARATOR . $file['key'] . '.dat';
+        if (realpath($path) !== $path || !is_file($path) || !is_readable($path)) {
+            return null;
+        }
+
+        return ['path' => $path, 'name' => $file['name'], 'mime' => $file['mime']];
+    }
+
+    public static function getDownloadDetails(int $post_id): ?array
+    {
+        if (!self::canReadDocument($post_id)) {
+            return null;
+        }
+
+        $file = self::getPrivateFile($post_id);
+        if ($file === null) {
+            return null;
+        }
+
+        return [
+            'url' => rest_url('lemur/v1/download/' . self::generateDownloadToken($post_id)),
+            'type' => strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION)),
+            'size' => size_format(filesize($file['path'])),
+        ];
+    }
+
     public static function registerRestRoutes(): void
     {
         register_rest_route('lemur/v1', '/documents', [
@@ -247,50 +344,39 @@ class Documents
         ]);
     }
 
-    /**
-     * Check if user can view documents list
-     */
     public static function canViewDocuments(): bool
     {
         return Capabilities::canAccessMemberArea();
     }
 
-    /**
-     * Check if user can download a specific document
-     *
-     * @param \WP_REST_Request $request REST request
-     */
     public static function canDownload(\WP_REST_Request $request): bool
     {
-        if (!Capabilities::canAccessMemberArea()) {
+        $token = $request->get_param('token');
+        $token_data = is_string($token) ? self::resolveDownloadToken($token) : null;
+
+        return $token_data !== null && self::canReadDocument($token_data['document_id']);
+    }
+
+    private static function canReadDocument(int $document_id): bool
+    {
+        if ($document_id <= 0 || !Capabilities::canAccessMemberArea()) {
             return false;
         }
 
-        // Resolve token to get document ID and validate
-        $token = $request->get_param('token');
-        $token_data = self::resolveDownloadToken($token);
-
-        if ($token_data === null) {
-            return false; // Invalid or expired token
+        $document = get_post($document_id);
+        if (!$document || $document->post_type !== self::POST_TYPE || $document->post_status !== 'publish') {
+            return false;
         }
 
-        $document_id = $token_data['document_id'];
         $visibility = carbon_get_post_meta($document_id, self::FIELD_VISIBILITY);
 
-        // Bureau-only documents require bureau capability
-        if ($visibility === self::VISIBILITY_BUREAU) {
-            return Capabilities::isBureau();
-        }
-
-        return true;
+        return match ($visibility) {
+            self::VISIBILITY_BUREAU => Capabilities::isBureau(),
+            self::VISIBILITY_MEMBERS, '', null, false => true,
+            default => false,
+        };
     }
 
-    /**
-     * REST handler: Get documents list
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
     public static function restGetDocuments(\WP_REST_Request $request): \WP_REST_Response
     {
         $args = [
@@ -300,7 +386,6 @@ class Documents
             'order'          => 'DESC',
         ];
 
-        // Filter by category if provided
         $category = $request->get_param('category');
         if (!empty($category)) {
             $args['tax_query'] = [
@@ -312,7 +397,6 @@ class Documents
             ];
         }
 
-        // Filter by year if provided
         $year = $request->get_param('year');
         if (!empty($year)) {
             $args['meta_query'] = [
@@ -323,114 +407,59 @@ class Documents
             ];
         }
 
-        // Filter visibility based on user role
-        if (!Capabilities::isBureau()) {
-            $args['meta_query'] = $args['meta_query'] ?? [];
-            $args['meta_query'][] = [
-                'relation' => 'OR',
-                [
-                    'key'     => '_' . self::FIELD_VISIBILITY,
-                    'value'   => self::VISIBILITY_MEMBERS,
-                ],
-                [
-                    'key'     => '_' . self::FIELD_VISIBILITY,
-                    'compare' => 'NOT EXISTS',
-                ],
-            ];
-        }
-
-        $documents = get_posts($args);
-
-        $data = array_map(function ($doc) {
-            return self::formatDocumentForApi($doc);
-        }, $documents);
+        $data = array_map([self::class, 'formatDocumentForApi'], self::getDocuments($args));
 
         return new \WP_REST_Response($data, 200);
     }
 
     /**
-     * REST handler: Download document
-     *
      * @param \WP_REST_Request $request REST request
      * @return \WP_REST_Response|void
      */
     public static function restDownload(\WP_REST_Request $request)
     {
-        // Resolve secure token
         $token = $request->get_param('token');
-        $token_data = self::resolveDownloadToken($token);
+        $token_data = is_string($token) ? self::resolveDownloadToken($token) : null;
 
-        if ($token_data === null) {
+        if ($token_data === null || !self::canReadDocument($token_data['document_id'])) {
             return new \WP_REST_Response(['error' => 'Invalid or expired download link'], 403);
         }
 
         $document_id = $token_data['document_id'];
-
-        // Verify document exists
-        $document = get_post($document_id);
-
-        if (!$document || $document->post_type !== self::POST_TYPE) {
-            return new \WP_REST_Response(['error' => 'Document not found'], 404);
-        }
-
-        // Get file
-        $file_id = carbon_get_post_meta($document_id, self::FIELD_FILE);
-
-        if (empty($file_id)) {
-            return new \WP_REST_Response(['error' => 'No file attached'], 404);
-        }
-
-        $file_path = get_attached_file((int) $file_id);
-
-        if (!$file_path || !file_exists($file_path)) {
+        $file = self::getPrivateFile($document_id);
+        $stream = $file !== null ? fopen($file['path'], 'rb') : false;
+        if ($stream === false) {
             return new \WP_REST_Response(['error' => 'File not found'], 404);
         }
 
-        // Increment download counter
-        $count = (int) carbon_get_post_meta($document_id, self::FIELD_DOWNLOAD_COUNT);
-        carbon_set_post_meta($document_id, self::FIELD_DOWNLOAD_COUNT, $count + 1);
-
-        // Get file info
-        $filename = basename($file_path);
-        $filesize = filesize($file_path);
-        $mime_type = mime_content_type($file_path) ?: 'application/octet-stream';
-
-        // Validate MIME type
-        if (!in_array($mime_type, self::ALLOWED_MIME_TYPES, true)) {
-            return new \WP_REST_Response(['error' => 'Invalid file type'], 403);
+        $stat = fstat($stream);
+        header('Content-Type: ' . $file['mime']);
+        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($file['name']));
+        if ($stat !== false) {
+            header('Content-Length: ' . $stat['size']);
         }
-
-        // Sanitize filename for Content-Disposition header (prevent header injection)
-        $safe_filename = preg_replace('/[\r\n\t"\\\\]/', '', $filename);
-        $safe_filename = mb_substr($safe_filename, 0, 200); // Limit length
-
-        // Send file
-        header('Content-Type: ' . $mime_type);
-        header('Content-Disposition: attachment; filename="' . $safe_filename . '"');
-        header('Content-Length: ' . $filesize);
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-cache, no-store, must-revalidate');
 
-        readfile($file_path);
+        if ($request->get_method() !== 'HEAD') {
+            $count = (int) carbon_get_post_meta($document_id, self::FIELD_DOWNLOAD_COUNT);
+            carbon_set_post_meta($document_id, self::FIELD_DOWNLOAD_COUNT, $count + 1);
+            fpassthru($stream);
+        }
+        fclose($stream);
         exit;
     }
 
     /**
-     * Format document for API response
-     *
      * @param \WP_Post $document Document post
      * @return array<string, mixed>
      */
     private static function formatDocumentForApi(\WP_Post $document): array
     {
-        $file_id = carbon_get_post_meta($document->ID, self::FIELD_FILE);
-        $file_path = $file_id ? get_attached_file((int) $file_id) : null;
+        $download = self::getDownloadDetails($document->ID);
 
         $terms = wp_get_post_terms($document->ID, self::TAXONOMY);
         $category = !empty($terms) && !is_wp_error($terms) ? $terms[0]->name : null;
-
-        // Generate secure download token (time-limited, user-bound)
-        $download_token = self::generateDownloadToken($document->ID);
 
         return [
             'id'           => self::obfuscateDocumentId($document->ID),
@@ -440,16 +469,14 @@ class Documents
             'year'         => carbon_get_post_meta($document->ID, self::FIELD_YEAR),
             'visibility'   => carbon_get_post_meta($document->ID, self::FIELD_VISIBILITY) ?: self::VISIBILITY_MEMBERS,
             'downloads'    => (int) carbon_get_post_meta($document->ID, self::FIELD_DOWNLOAD_COUNT),
-            'file_size'    => $file_path && file_exists($file_path) ? size_format(filesize($file_path)) : null,
-            'file_type'    => $file_path ? strtoupper(pathinfo($file_path, PATHINFO_EXTENSION)) : null,
-            'download_url' => rest_url('lemur/v1/download/' . $download_token),
+            'file_size'    => $download['size'] ?? null,
+            'file_type'    => $download['type'] ?? null,
+            'download_url' => $download['url'] ?? null,
             'date'         => get_the_date('c', $document),
         ];
     }
 
     /**
-     * Add custom admin columns
-     *
      * @param array<string, string> $columns Existing columns
      * @return array<string, string>
      */
@@ -470,23 +497,12 @@ class Documents
         return $new_columns;
     }
 
-    /**
-     * Render custom admin columns
-     *
-     * @param string $column  Column key
-     * @param int    $post_id Post ID
-     */
     public static function renderAdminColumns(string $column, int $post_id): void
     {
         switch ($column) {
             case 'doc_type':
-                $file_id = carbon_get_post_meta($post_id, self::FIELD_FILE);
-                if ($file_id) {
-                    $file_path = get_attached_file((int) $file_id);
-                    if ($file_path) {
-                        echo esc_html(strtoupper(pathinfo($file_path, PATHINFO_EXTENSION)));
-                    }
-                }
+                $file = self::getPrivateFile($post_id);
+                echo $file === null ? '—' : esc_html(strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION)));
                 break;
 
             case 'doc_year':
@@ -502,8 +518,6 @@ class Documents
     }
 
     /**
-     * Filter capabilities for document management
-     *
      * @param array<string, bool> $allcaps All capabilities
      * @param array<string>       $caps    Required capabilities
      * @param array<mixed>        $args    Arguments
@@ -512,7 +526,6 @@ class Documents
      */
     public static function filterCapabilities(array $allcaps, array $caps, array $args, \WP_User $user): array
     {
-        // Map lemur_document capabilities to our custom capabilities
         $cap_mapping = [
             'edit_lemur_document'    => Capabilities::CAP_EDIT_DOCUMENTS,
             'edit_lemur_documents'   => Capabilities::CAP_EDIT_DOCUMENTS,
@@ -534,49 +547,43 @@ class Documents
     }
 
     /**
-     * Get all documents for current user
-     *
      * @param array<string, mixed> $args Additional query args
      * @return array<\WP_Post>
      */
     public static function getDocuments(array $args = []): array
     {
-        $default_args = [
-            'post_type'      => self::POST_TYPE,
+        if (!Capabilities::canAccessMemberArea()) {
+            return [];
+        }
+
+        $query = array_merge([
             'posts_per_page' => -1,
             'orderby'        => 'date',
             'order'          => 'DESC',
-        ];
+        ], $args, ['post_type' => self::POST_TYPE, 'post_status' => 'publish']);
 
-        // Filter visibility for non-bureau users
-        if (!Capabilities::isBureau()) {
-            $default_args['meta_query'] = [
-                'relation' => 'OR',
-                [
-                    'key'     => '_' . self::FIELD_VISIBILITY,
-                    'value'   => self::VISIBILITY_MEMBERS,
-                ],
-                [
-                    'key'     => '_' . self::FIELD_VISIBILITY,
-                    'compare' => 'NOT EXISTS',
-                ],
-            ];
-        }
-
-        return get_posts(array_merge($default_args, $args));
+        return array_values(array_filter(get_posts($query), static function (\WP_Post $doc): bool {
+            return self::canReadDocument($doc->ID);
+        }));
     }
 
     /**
-     * Get document categories with counts
-     *
      * @return array<\WP_Term>
      */
     public static function getCategories(): array
     {
-        return get_terms([
+        $ids = array_column(self::getDocuments(), 'ID');
+        if ($ids === []) {
+            return [];
+        }
+
+        $terms = get_terms([
             'taxonomy'   => self::TAXONOMY,
             'hide_empty' => true,
+            'object_ids' => $ids,
         ]);
+
+        return is_wp_error($terms) ? [] : $terms;
     }
 
     /**
@@ -587,9 +594,7 @@ class Documents
      */
     private static function obfuscateDocumentId(int $document_id): string
     {
-        $salt = defined('NONCE_SALT') ? NONCE_SALT : 'lemur_default_salt';
-
-        return substr(hash('sha256', 'doc_' . $salt . $document_id), 0, 12);
+        return substr(hash_hmac('sha256', 'lemur_document_id:' . $document_id, wp_salt('nonce')), 0, 12);
     }
 
     /**
@@ -606,35 +611,27 @@ class Documents
         $user_id = get_current_user_id();
         $expiry = time() + self::DOWNLOAD_TOKEN_LIFETIME;
 
-        // Create payload
         $payload = $document_id . ':' . $user_id . ':' . $expiry;
 
-        // Sign with secret key
-        $secret = defined('NONCE_KEY') ? NONCE_KEY : 'lemur_default_key';
-        $signature = hash_hmac('sha256', $payload, $secret);
+        $signature = self::signDownloadToken($payload);
 
-        // Encode token (URL-safe base64)
         $token = $payload . ':' . $signature;
 
         return rtrim(strtr(base64_encode($token), '+/', '-_'), '=');
     }
 
     /**
-     * Resolve and validate download token
-     *
      * @param string $token Download token
      * @return array{document_id: int, user_id: int, expiry: int}|null Token data or null if invalid
      */
     private static function resolveDownloadToken(string $token): ?array
     {
-        // Decode URL-safe base64
-        $decoded = base64_decode(strtr($token, '-_', '+/'));
+        $decoded = base64_decode(strtr($token, '-_', '+/'), true);
 
         if ($decoded === false) {
             return null;
         }
 
-        // Parse token
         $parts = explode(':', $decoded);
 
         if (count($parts) !== 4) {
@@ -647,23 +644,20 @@ class Documents
         $user_id = (int) $user_id;
         $expiry = (int) $expiry;
 
-        // Verify expiry
         if ($expiry < time()) {
-            return null; // Token expired
+            return null;
         }
 
-        // Verify user (token is bound to the user who requested it)
+        // The token is bound to the user who requested it.
         if ($user_id !== get_current_user_id()) {
-            return null; // Token belongs to different user
+            return null;
         }
 
-        // Verify signature
         $payload = $document_id . ':' . $user_id . ':' . $expiry;
-        $secret = defined('NONCE_KEY') ? NONCE_KEY : 'lemur_default_key';
-        $expected_signature = hash_hmac('sha256', $payload, $secret);
+        $expected_signature = self::signDownloadToken($payload);
 
         if (!hash_equals($expected_signature, $provided_signature)) {
-            return null; // Invalid signature
+            return null;
         }
 
         return [
@@ -671,5 +665,10 @@ class Documents
             'user_id'     => $user_id,
             'expiry'      => $expiry,
         ];
+    }
+
+    private static function signDownloadToken(string $payload): string
+    {
+        return hash_hmac('sha256', 'lemur_document_download:' . wp_get_session_token() . ':' . $payload, wp_salt('nonce'));
     }
 }

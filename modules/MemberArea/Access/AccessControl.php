@@ -11,14 +11,8 @@ declare(strict_types=1);
 
 namespace Lemur\MemberArea\Access;
 
-/**
- * Access control and content protection
- */
 class AccessControl
 {
-    /**
-     * Protected page slugs
-     */
     public const PROTECTED_PAGES = [
         'espace-membre',
         'documents',
@@ -27,130 +21,121 @@ class AccessControl
         'calendrier-membres',
     ];
 
-    /**
-     * Query var for access denied reason
-     */
     public const QUERY_VAR_DENIED_REASON = 'lemur_access_denied';
 
-    /**
-     * Option key for custom login page
-     */
     public const OPTION_LOGIN_PAGE = 'lemur_member_login_page';
 
-    /**
-     * Initialize access control
-     */
     public static function init(): void
     {
-        // Protect pages on template redirect
         add_action('template_redirect', [self::class, 'protectPages'], 10);
+        add_action('pre_get_posts', static function (\WP_Query $query): void {
+            if (!is_admin() && $query->is_main_query() && $query->is_search()) {
+                $args = self::excludeProtectedPages($query->query_vars);
+                foreach (['post__in', 'post__not_in'] as $key) {
+                    if (isset($args[$key])) {
+                        $query->set($key, $args[$key]);
+                    }
+                }
+            }
+        });
 
-        // Add no-cache headers for member pages
         add_action('send_headers', [self::class, 'addNoCacheHeaders'], 10);
 
-        // Add noindex meta tag for member pages (belt and suspenders with X-Robots-Tag)
         add_action('wp_head', [self::class, 'addNoIndexMeta'], 1);
 
-        // Register shortcodes
         add_shortcode('membre_only', [self::class, 'shortcodeMemberOnly']);
         add_shortcode('bureau_only', [self::class, 'shortcodeBureauOnly']);
         add_shortcode('collectif_only', [self::class, 'shortcodeCollectifOnly']);
         add_shortcode('membre_content', [self::class, 'shortcodeMemberContent']);
 
-        // Add login form message for session expired
         add_filter('login_message', [self::class, 'loginMessage'], 10);
 
-        // Register query var
         add_filter('query_vars', [self::class, 'registerQueryVars'], 10);
     }
 
-    /**
-     * Add noindex meta tag for protected pages
-     */
     public static function addNoIndexMeta(): void
     {
         if (!self::isProtectedPage()) {
             return;
         }
 
-        // Meta tag as additional layer (header is primary)
+        // Backs up the X-Robots-Tag header sent in addNoCacheHeaders().
         echo '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">' . "\n";
     }
 
-    /**
-     * Protect member-only pages
-     */
     public static function protectPages(): void
     {
-        // Skip admin and AJAX
         if (is_admin() || wp_doing_ajax()) {
             return;
         }
 
-        // Check if current page is protected
         if (!self::isProtectedPage()) {
             return;
         }
 
-        // Check access
         if (!Capabilities::canAccessMemberArea()) {
             self::handleAccessDenied();
         }
     }
 
-    /**
-     * Check if current page is protected
-     */
     public static function isProtectedPage(): bool
     {
-        // Check by slug
-        if (is_page(self::PROTECTED_PAGES)) {
-            return true;
-        }
+        $page = get_queried_object();
 
-        // Check by page meta (Carbon Fields)
-        if (is_page()) {
-            $post_id = get_queried_object_id();
-
-            if ($post_id > 0) {
-                $is_protected = carbon_get_post_meta($post_id, 'page_members_only');
-
-                if ($is_protected) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return is_page() && $page instanceof \WP_Post && self::isProtectedPageObject($page);
     }
 
-    /**
-     * Handle access denied
-     *
-     * @param string $reason Reason for denial
-     */
+    public static function isProtectedPageObject(\WP_Post $page): bool
+    {
+        return $page->post_type === 'page' && (
+            in_array($page->post_name, self::PROTECTED_PAGES, true)
+            || (bool) carbon_get_post_meta($page->ID, 'page_members_only')
+        );
+    }
+
+    public static function excludeProtectedPages(array $args): array
+    {
+        if (Capabilities::canAccessMemberArea()) {
+            return $args;
+        }
+
+        static $protected_ids = null;
+        if ($protected_ids === null) {
+            $pages = get_posts([
+                'post_type' => 'page',
+                'post_status' => 'any',
+                'posts_per_page' => -1,
+                'no_found_rows' => true,
+                'update_post_term_cache' => false,
+            ]);
+            $protected = array_filter($pages, [self::class, 'isProtectedPageObject']);
+            $protected_ids = array_column($protected, 'ID');
+        }
+
+        if (!empty($args['post__in'])) {
+            // WP_Query gives an include list precedence over any exclusion.
+            $args['post__in'] = array_values(array_diff($args['post__in'], $protected_ids)) ?: [0];
+        } else {
+            $args['post__not_in'] = array_unique(array_merge($args['post__not_in'] ?? [], $protected_ids));
+        }
+
+        return $args;
+    }
+
     public static function handleAccessDenied(string $reason = 'not_logged_in'): void
     {
-        // If not logged in, redirect to login
         if (!is_user_logged_in()) {
             self::redirectToLogin($reason);
             return;
         }
 
-        // If logged in but no access, show 403
         self::show403($reason);
     }
 
-    /**
-     * Redirect to login page
-     *
-     * @param string $reason Reason for redirect
-     */
     public static function redirectToLogin(string $reason = 'not_logged_in'): void
     {
         $login_url = self::getLoginUrl();
 
-        // Add return URL
         $redirect_url = add_query_arg([
             'redirect_to' => urlencode(self::getCurrentUrl()),
             'reason'      => $reason,
@@ -160,23 +145,15 @@ class AccessControl
         exit;
     }
 
-    /**
-     * Show 403 access denied page
-     *
-     * @param string $reason Reason for denial
-     */
     public static function show403(string $reason = 'insufficient_permissions'): void
     {
         global $wp_query;
 
-        // Set 403 status
         status_header(403);
         $wp_query->set_404();
 
-        // Set query var for template
         set_query_var(self::QUERY_VAR_DENIED_REASON, $reason);
 
-        // Try to load custom 403 template
         $template = locate_template('403.php');
 
         if ($template) {
@@ -184,7 +161,6 @@ class AccessControl
             exit;
         }
 
-        // Fallback: display simple message
         wp_die(
             self::getAccessDeniedMessage($reason),
             __('Accès refusé', 'lemur'),
@@ -192,12 +168,8 @@ class AccessControl
         );
     }
 
-    /**
-     * Get login URL
-     */
     public static function getLoginUrl(): string
     {
-        // Check for custom login page
         $custom_page = get_option(self::OPTION_LOGIN_PAGE);
 
         if ($custom_page) {
@@ -211,9 +183,6 @@ class AccessControl
         return wp_login_url();
     }
 
-    /**
-     * Get current URL
-     */
     public static function getCurrentUrl(): string
     {
         $protocol = is_ssl() ? 'https://' : 'http://';
@@ -223,31 +192,20 @@ class AccessControl
         return $protocol . $host . $uri;
     }
 
-    /**
-     * Add security headers for member pages
-     */
     public static function addNoCacheHeaders(): void
     {
         if (!self::isProtectedPage()) {
             return;
         }
 
-        // Prevent caching of member pages
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Cache-Control: post-check=0, pre-check=0', false);
         header('Pragma: no-cache');
         header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
 
-        // CRITICAL: Prevent search engine indexing of member pages
         header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
     }
 
-    /**
-     * Shortcode: Member only content
-     *
-     * @param array<string, mixed> $atts    Shortcode attributes
-     * @param string|null          $content Content between tags
-     */
     public static function shortcodeMemberOnly(array $atts, ?string $content = null): string
     {
         if (!Capabilities::canAccessMemberArea()) {
@@ -257,12 +215,6 @@ class AccessControl
         return do_shortcode($content ?? '');
     }
 
-    /**
-     * Shortcode: Bureau only content
-     *
-     * @param array<string, mixed> $atts    Shortcode attributes
-     * @param string|null          $content Content between tags
-     */
     public static function shortcodeBureauOnly(array $atts, ?string $content = null): string
     {
         if (!Capabilities::isBureau()) {
@@ -272,12 +224,6 @@ class AccessControl
         return do_shortcode($content ?? '');
     }
 
-    /**
-     * Shortcode: Collectif only content
-     *
-     * @param array<string, mixed> $atts    Shortcode attributes
-     * @param string|null          $content Content between tags
-     */
     public static function shortcodeCollectifOnly(array $atts, ?string $content = null): string
     {
         $atts = shortcode_atts([
@@ -297,12 +243,6 @@ class AccessControl
         return do_shortcode($content ?? '');
     }
 
-    /**
-     * Shortcode: Member content with fallback message
-     *
-     * @param array<string, mixed> $atts    Shortcode attributes
-     * @param string|null          $content Content between tags
-     */
     public static function shortcodeMemberContent(array $atts, ?string $content = null): string
     {
         $atts = shortcode_atts([
@@ -312,7 +252,6 @@ class AccessControl
             'show_login' => 'true',
         ], $atts);
 
-        // Check role-specific access
         $has_access = false;
         $role = sanitize_text_field($atts['role']);
 
@@ -328,11 +267,9 @@ class AccessControl
             return do_shortcode($content ?? '');
         }
 
-        // Build guest message
         $message = '<div class="' . esc_attr($atts['class']) . '">';
         $message .= '<p>' . esc_html($atts['guest']) . '</p>';
 
-        // Add login link if requested and user not logged in
         if ($atts['show_login'] === 'true' && !is_user_logged_in()) {
             $login_url = self::getLoginUrl();
             $message .= '<p><a href="' . esc_url($login_url) . '" class="membre-login-link">';
@@ -345,11 +282,6 @@ class AccessControl
         return $message;
     }
 
-    /**
-     * Get access denied message
-     *
-     * @param string $reason Denial reason
-     */
     public static function getAccessDeniedMessage(string $reason = ''): string
     {
         $messages = [
@@ -363,11 +295,6 @@ class AccessControl
         return $messages[$reason] ?? $messages['insufficient_permissions'];
     }
 
-    /**
-     * Add login message for session expired
-     *
-     * @param string $message Existing message
-     */
     public static function loginMessage(string $message): string
     {
         if (!isset($_GET['session_expired'])) {
@@ -382,8 +309,6 @@ class AccessControl
     }
 
     /**
-     * Register query vars
-     *
      * @param array<string> $vars Query vars
      * @return array<string>
      */
@@ -394,25 +319,4 @@ class AccessControl
         return $vars;
     }
 
-    /**
-     * Check if user can access specific content
-     *
-     * @param string   $restriction Restriction type: 'member', 'bureau', or collectif name
-     * @param int|null $user_id     User ID or null for current user
-     */
-    public static function canAccess(string $restriction, ?int $user_id = null): bool
-    {
-        switch ($restriction) {
-            case 'member':
-            case 'membre':
-                return Capabilities::canAccessMemberArea($user_id);
-
-            case 'bureau':
-                return Capabilities::isBureau($user_id);
-
-            default:
-                // Assume it's a collectif name
-                return RolesManager::userInCollectif($restriction, $user_id);
-        }
-    }
 }

@@ -1,0 +1,292 @@
+/**
+ * Photo viewer
+ *
+ * Full-screen carousel over a solid navy ground: the current photo in the
+ * middle, its neighbours showing on each side when the window has room.
+ * Positions, sizes and the fading of the neighbours are set by the script
+ * (photo-viewer-strip.js); this file draws the rest.
+ *
+ * @package Lemur
+ */
+
+.photo-viewer {
+  /* 1 while the viewer is fully there; lowered by the script as the photo is
+     pulled down to close, so the page shows through. */
+  --viewer-presence: 1;
+
+  position: fixed;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-text-inverse);
+  background: none;
+  border: 0;
+  outline: none;
+
+  /* The ground is an element of its own (below), which can fade on its own. */
+  &::backdrop {
+    background: none;
+  }
+}
+
+/* The page behind must not scroll while the viewer is open. */
+html:has(.photo-viewer[open]) {
+  overflow: hidden;
+}
+
+.photo-viewer__veil {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-primary-800);
+  opacity: var(--viewer-presence);
+}
+
+/* Every gesture on the stage belongs to the viewer: no native panning, no
+   pinch that would zoom the whole page and leave it zoomed. */
+.photo-viewer__stage {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.is-dragging .photo-viewer__stage {
+  cursor: grabbing;
+}
+
+/* Let go before the closing threshold, the photo and the ground come back. */
+.photo-viewer:not(.is-pulling) {
+  .photo-viewer__stage {
+    transition: translate var(--transition-base);
+  }
+
+  .photo-viewer__veil,
+  .photo-viewer__bar,
+  .photo-viewer__button {
+    transition:
+      opacity var(--transition-base),
+      background-color var(--transition-fast);
+  }
+}
+
+.photo-viewer__slide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  will-change: transform, opacity;
+
+  &.is-zoomed {
+    z-index: 1;
+  }
+
+  &:not(.is-current) {
+    cursor: pointer;
+  }
+
+  &.is-broken::after {
+    content: attr(data-message);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--spacing-4);
+    font-size: var(--fontSize-base);
+    font-weight: var(--fontWeight-semibold);
+    text-align: center;
+  }
+
+  &.is-broken .photo-viewer__image {
+    display: none;
+  }
+}
+
+/* Holds the preview, then the photo over it. */
+.photo-viewer__frame {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-primary-700);
+  background-position: center;
+  background-size: cover;
+}
+
+/* The photo sharpens over its preview instead of popping into an empty box. */
+.photo-viewer__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--transition-base);
+
+  .is-loaded & {
+    opacity: 1;
+  }
+}
+
+.photo-viewer__bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--grid-gap);
+  padding: var(--spacing-4) max(var(--page-gutter), env(safe-area-inset-right)) max(var(--spacing-5), env(safe-area-inset-bottom)) max(var(--page-gutter), env(safe-area-inset-left));
+  pointer-events: none;
+  opacity: var(--viewer-presence);
+}
+
+.photo-viewer__counter {
+  margin: 0;
+  font-size: var(--fontSize-lg);
+  font-weight: var(--fontWeight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Two lines at most: more would climb over the photo. */
+.photo-viewer__caption {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fontSize-sm);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.photo-viewer__button {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-width: 0;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  color: var(--color-text-inverse);
+  background-color: var(--color-primary-600);
+  border: 0;
+  cursor: pointer;
+  opacity: var(--viewer-presence);
+
+  /* Not on touch screens, where the last button tapped would stay red. */
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-bg-accent);
+    }
+  }
+
+  &[aria-disabled='true'] {
+    opacity: calc(var(--viewer-presence) * 0.35);
+    cursor: default;
+
+    &:hover {
+      background-color: var(--color-primary-600);
+    }
+  }
+
+  /* White then navy: the ring shows on the ground and over a pale photo. */
+  &:focus-visible {
+    outline: 2px solid var(--color-text-inverse);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-primary-800);
+  }
+}
+
+.photo-viewer__button--close {
+  top: max(var(--spacing-4), env(safe-area-inset-top));
+  right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+.photo-viewer__button--previous,
+.photo-viewer__button--next {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.photo-viewer__button--previous {
+  left: max(var(--page-gutter), env(safe-area-inset-left));
+}
+
+.photo-viewer__button--next {
+  right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+/* On a touch screen or a narrow window the photo takes the width: beside it
+   the arrows would sit on faces, so they move down into the bar. A swipe does
+   their job, but not for everyone. Same condition as COMPACT_QUERY in
+   photo-viewer-layout.js. */
+@media (max-width: 47.99rem), (pointer: coarse) {
+  .photo-viewer {
+    --viewer-arrow: 44px;
+    --viewer-arrow-gap: var(--spacing-2);
+  }
+
+  .photo-viewer__button--previous,
+  .photo-viewer__button--next {
+    top: auto;
+    bottom: max(var(--spacing-3), env(safe-area-inset-bottom));
+    width: var(--viewer-arrow);
+    height: var(--viewer-arrow);
+    translate: none;
+  }
+
+  .photo-viewer__button--previous {
+    right: calc(max(var(--page-gutter), env(safe-area-inset-right)) + var(--viewer-arrow) + var(--viewer-arrow-gap));
+    left: auto;
+  }
+
+  .photo-viewer__bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    min-height: calc(var(--viewer-arrow) + 2 * var(--spacing-3));
+    /* Room for the two arrows on the right. */
+    padding-right: calc(max(var(--page-gutter), env(safe-area-inset-right)) + 2 * var(--viewer-arrow) + 2 * var(--viewer-arrow-gap));
+  }
+
+  .photo-viewer__caption {
+    text-align: left;
+  }
+}
+
+/* A lone photo has nowhere to go. */
+.photo-viewer--single {
+  .photo-viewer__button--previous,
+  .photo-viewer__button--next,
+  .photo-viewer__counter {
+    display: none;
+  }
+
+  .photo-viewer__stage {
+    cursor: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer__stage,
+  .photo-viewer__veil,
+  .photo-viewer__bar,
+  .photo-viewer__button,
+  .photo-viewer__image {
+    transition: none !important;
+  }
+}
+
+/* Flat colours are replaced by the system's: shapes need an edge. */
+@media (forced-colors: active) {
+  .photo-viewer__button {
+    border: 1px solid ButtonText;
+  }
+}

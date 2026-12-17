@@ -9,23 +9,28 @@
 
 declare(strict_types=1);
 
+use Lemur\Core\TemplateLoader;
+
 $data = lemur_get_block_data();
 $index = lemur_get_block_index();
 
 $title = $data['title'] ?? __('Où grimper ?', 'lemur');
 $locations = $data['locations'] ?? [];
 
-// Location type labels
 $type_labels = [
-    'indoor'  => __('Indoor', 'lemur'),
-    'outdoor' => __('Outdoor', 'lemur'),
+    'indoor'  => __('En salle', 'lemur'),
+    'outdoor' => __('En extérieur', 'lemur'),
     'bloc'    => __('Bloc', 'lemur'),
 ];
 
-// Skip block if no locations
 if (empty($locations)) {
     return;
 }
+
+$types = array_unique(array_map(static fn(array $location): string => $location['type'] ?? 'indoor', $locations));
+$shared_type = is_page_template(TemplateLoader::storedForms('page-grimper.php')) && count($locations) > 1 && count($types) === 1
+    ? $type_labels[reset($types)] ?? ''
+    : '';
 ?>
 
 <section
@@ -39,6 +44,9 @@ if (empty($locations)) {
             </h2>
         <?php endif; ?>
 
+        <?php if ($shared_type !== '') : ?>
+            <p class="block-locations__shared-type"><?php echo esc_html($shared_type); ?></p>
+        <?php endif; ?>
         <div class="locations-grid">
             <?php foreach ($locations as $location) : ?>
                 <article class="location-card">
@@ -54,12 +62,14 @@ if (empty($locations)) {
                     <?php endif; ?>
 
                     <div class="location-card__content">
-                        <span class="location-card__type">
-                            <?php
-                            $type_key = $location['type'] ?? 'indoor';
-                            echo esc_html($type_labels[$type_key] ?? $type_labels['indoor']);
-                            ?>
-                        </span>
+                        <?php if ($shared_type === '') : ?>
+                            <span class="location-card__type pill">
+                                <?php
+                                $type_key = $location['type'] ?? 'indoor';
+                                echo esc_html($type_labels[$type_key] ?? $type_labels['indoor']);
+                                ?>
+                            </span>
+                        <?php endif; ?>
 
                         <?php if (!empty($location['name'])) : ?>
                             <h3 class="location-card__title">
@@ -69,7 +79,7 @@ if (empty($locations)) {
 
                         <?php if (!empty($location['address'])) : ?>
                             <p class="location-card__address">
-                                <?php lemur_the_ui_icon('location', ['class' => 'location-card__address-icon']); ?>
+                                <?php lemur_the_ui_icon('location', ['width' => 16, 'height' => 16, 'class' => 'location-card__address-icon']); ?>
                                 <?php echo esc_html($location['address']); ?>
                             </p>
                         <?php endif; ?>
@@ -88,7 +98,7 @@ if (empty($locations)) {
                                 rel="noopener"
                             >
                                 <?php esc_html_e('Voir sur la carte', 'lemur'); ?>
-                                <?php lemur_the_ui_icon('arrow-right', ['class' => 'location-card__link-icon']); ?>
+                                <?php lemur_the_ui_icon('arrow-right', ['width' => 16, 'height' => 16, 'class' => 'location-card__link-icon']); ?>
                                 <span class="sr-only">
                                     <?php esc_html_e('(ouvre dans un nouvel onglet)', 'lemur'); ?>
                                 </span>

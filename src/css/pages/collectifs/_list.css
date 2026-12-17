@@ -1,0 +1,219 @@
+/**
+ * Collectifs directory: intro figures, domain navigation, groups, call to action
+ *
+ * @package Lemur
+ */
+
+/* ==========================================================================
+   Intro
+   ========================================================================== */
+
+.collectifs-intro {
+  padding-block: var(--section-space);
+}
+
+.collectifs-intro__grid {
+  display: grid;
+  gap: var(--spacing-8) var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+
+.collectifs-intro__text {
+  @media (min-width: 768px) {
+    grid-column: span 7;
+  }
+}
+
+.collectifs-intro__title {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--fontSize-3xl);
+}
+
+.collectifs-intro__text p {
+  max-width: 52ch;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+/* One figure every two columns, the pair on the last four. */
+.collectifs-intro__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+
+  @media (min-width: 768px) {
+    grid-column: 9 / span 4;
+  }
+}
+
+.collectifs-intro__stat {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+
+.collectifs-intro__number {
+  font-size: var(--fontSize-6xl);
+  font-weight: var(--fontWeight-extrabold);
+  line-height: var(--lineHeight-none);
+  letter-spacing: -0.02em;
+  color: var(--color-marker);
+}
+
+.collectifs-intro__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  height: auto;
+  object-fit: cover;
+
+  @media (min-width: 768px) {
+    grid-column: 8 / -1;
+    grid-row: 1 / span 2;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.collectifs-intro__grid--with-media {
+  row-gap: var(--spacing-5);
+  align-items: center;
+
+  .collectifs-intro__text {
+    grid-column: 1 / -1;
+  }
+
+  .collectifs-intro__stats {
+    column-gap: var(--spacing-3);
+  }
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr) clamp(6.75rem, 34vw, 11rem);
+    column-gap: var(--spacing-4);
+
+    .collectifs-intro__number {
+      font-size: clamp(2.5rem, 10vw, var(--fontSize-6xl));
+    }
+  }
+
+  @media (max-width: 359.98px) {
+    .collectifs-intro__stats {
+      grid-template-columns: repeat(2, max-content);
+      column-gap: var(--spacing-2);
+    }
+
+    .collectifs-intro__stat .eyebrow {
+      letter-spacing: 0.06em;
+      font-size: 0.625rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .collectifs-intro__text {
+      grid-column: 1 / span 6;
+      align-self: end;
+    }
+
+    .collectifs-intro__stats {
+      grid-column: 1 / span 6;
+      max-width: 16rem;
+      align-self: start;
+    }
+  }
+}
+
+/* ==========================================================================
+   Domain navigation
+   ========================================================================== */
+
+.collectifs-nav {
+  background-color: var(--color-bg-primary);
+  border-block: 1px solid var(--color-border-default);
+
+  @media (min-width: 768px) {
+    position: sticky;
+    top: var(--sticky-top);
+    transition: top var(--transition-base);
+    z-index: var(--zIndex-sticky);
+  }
+}
+
+.collectifs-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: var(--spacing-3) 0;
+  list-style: none;
+}
+
+.collectifs-nav__link {
+  padding: var(--spacing-2) var(--spacing-4);
+  font-size: var(--fontSize-sm);
+  white-space: nowrap;
+  background-color: var(--color-bg-primary);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.collectifs-nav__link:hover,
+.collectifs-nav__link[aria-current] {
+  color: var(--color-text-inverse);
+  background-color: var(--color-bg-accent);
+  border-color: var(--color-bg-accent);
+}
+
+/* ==========================================================================
+   Groups
+   ========================================================================== */
+
+.collectifs-group {
+  /* A little air under the header and the sticky domain navigation, both
+     already covered by the scroll padding of the page. */
+  scroll-margin-top: var(--spacing-4);
+}
+
+.collectifs-group + .collectifs-group {
+  margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+}
+
+.collectifs-group__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
+  margin-bottom: var(--spacing-4);
+}
+
+.collectifs-group__title {
+  margin: 0;
+  font-size: var(--fontSize-3xl);
+}
+
+.collectifs-group__count {
+  margin: 0;
+  font-size: var(--fontSize-sm);
+  color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   Call to action
+   ========================================================================== */
+
+.collectifs-cta__frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4) var(--spacing-8);
+}
+
+.collectifs-cta__title {
+  margin: 0;
+  font-size: var(--fontSize-2xl);
+}

@@ -1,0 +1,44 @@
+/* Single source of colours, rules, radii and spacing for the admin sheets (loaded first by
+   modules/Admin/CarbonStyle.php). Values mirror the site tokens (src/tokens/tokens.json, token
+   name after each value): the admin is served without the Vite build, so they are copied here
+   and must follow the tokens when the site palette changes.
+   Rule: neutral surfaces and one accent. Navy and warm greys carry text and rules; the site
+   blue only marks state (current tab, focus, checked control, hovered row action).
+   Typeface: the WordPress system stack is kept (the site font files are hashed build output). */
+
+:root {
+  --lemur-admin-ink: #2c2c2c; /* neutral-800, 14.0:1 on white */
+  --lemur-admin-ink-strong: #0e2c4f; /* primary-800, 14.1:1 */
+  --lemur-admin-ink-soft: #666666; /* neutral-500, 5.7:1 */
+  --lemur-admin-surface: #ffffff; /* neutral-50 */
+  --lemur-admin-surface-soft: #f8f7f5; /* neutral-100 */
+  --lemur-admin-line: #e4e1db; /* neutral-200 */
+  --lemur-admin-line-field: #8c8881; /* neutral-400, 3.5:1: boundary of an input */
+  --lemur-admin-accent: #1c579e; /* primary-600, 7.2:1 */
+  --lemur-admin-accent-strong: #154276; /* primary-700 */
+  --lemur-admin-on-accent: #ffffff;
+
+  --lemur-admin-rule: 1px solid var(--lemur-admin-line);
+  --lemur-admin-rule-field: 1px solid var(--lemur-admin-line-field);
+  --lemur-admin-marker-width: 3px;
+
+  /* Site radii: square frames, pill buttons (borderRadius.none / borderRadius.full). */
+  --lemur-admin-radius-frame: 0;
+  --lemur-admin-radius-control: 9999px;
+
+  --lemur-admin-space-2: 8px;
+  --lemur-admin-space-3: 12px;
+  --lemur-admin-pad-y: 16px;
+  --lemur-admin-pad-x: 20px;
+
+  --lemur-admin-text-small: 12px;
+  --lemur-admin-text: 13px;
+  --lemur-admin-text-input: 14px;
+  --lemur-admin-text-title: 15px;
+  --lemur-admin-leading: 1.5;
+  --lemur-admin-weight-strong: 600;
+  --lemur-admin-measure: 80ch;
+
+  --lemur-admin-focus-outline: 2px solid var(--lemur-admin-accent);
+  --lemur-admin-focus-offset: 2px;
+}

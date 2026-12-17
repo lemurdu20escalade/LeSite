@@ -16,24 +16,12 @@ use Carbon_Fields\Container;
 use Carbon_Fields\Field;
 use Lemur\MemberArea\Access\Capabilities;
 
-/**
- * Tasks CPT for member area
- */
 class Tasks
 {
-    /**
-     * Post type slug
-     */
     public const POST_TYPE = 'lemur_taches';
 
-    /**
-     * Taxonomy slug
-     */
     public const TAXONOMY = 'categorie-tache';
 
-    /**
-     * Field keys
-     */
     public const FIELD_STATUS = 'task_status';
     public const FIELD_PRIORITY = 'task_priority';
     public const FIELD_DUE_DATE = 'task_due_date';
@@ -45,47 +33,31 @@ class Tasks
     public const FIELD_RECURRING_MONTH = 'task_recurring_month';
     public const FIELD_RECURRING_DAY = 'task_recurring_day';
 
-    /**
-     * Status constants
-     */
     public const STATUS_TODO = 'todo';
     public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_DONE = 'done';
 
-    /**
-     * Priority constants
-     */
     public const PRIORITY_LOW = 'low';
     public const PRIORITY_MEDIUM = 'medium';
     public const PRIORITY_HIGH = 'high';
 
-    /**
-     * Initialize the Tasks CPT
-     */
     public static function init(): void
     {
         add_action('init', [self::class, 'register'], 10);
         add_action('init', [self::class, 'registerTaxonomy'], 10);
         add_action('carbon_fields_register_fields', [self::class, 'registerFields'], 10);
-        add_action('rest_api_init', [self::class, 'registerRestRoutes'], 10);
 
-        // Admin columns
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [self::class, 'addAdminColumns'], 10);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [self::class, 'renderAdminColumns'], 10, 2);
         add_filter('manage_edit-' . self::POST_TYPE . '_sortable_columns', [self::class, 'sortableColumns'], 10);
 
-        // Restrict access
         add_filter('user_has_cap', [self::class, 'filterCapabilities'], 10, 4);
 
-        // Admin actions for recurring tasks
         add_action('admin_init', [self::class, 'handleGenerateRecurringTasks'], 10);
         add_action('admin_notices', [self::class, 'adminNotices'], 10);
         add_filter('bulk_actions-edit-' . self::POST_TYPE, [self::class, 'addBulkActions'], 10);
     }
 
-    /**
-     * Register the post type
-     */
     public static function register(): void
     {
         $labels = [
@@ -124,9 +96,6 @@ class Tasks
         register_post_type(self::POST_TYPE, $args);
     }
 
-    /**
-     * Register the task category taxonomy
-     */
     public static function registerTaxonomy(): void
     {
         $labels = [
@@ -154,14 +123,11 @@ class Tasks
         register_taxonomy(self::TAXONOMY, [self::POST_TYPE], $args);
     }
 
-    /**
-     * Register Carbon Fields for tasks
-     */
     public static function registerFields(): void
     {
         Container::make('post_meta', __('Détails de la tâche', 'lemur'))
             ->where('post_type', '=', self::POST_TYPE)
-            ->add_fields([
+            ->add_tab(__('Suivi', 'lemur'), [
                 Field::make('select', self::FIELD_STATUS, __('Statut', 'lemur'))
                     ->set_options([
                         self::STATUS_TODO        => __('À faire', 'lemur'),
@@ -169,7 +135,7 @@ class Tasks
                         self::STATUS_DONE        => __('Terminé', 'lemur'),
                     ])
                     ->set_default_value(self::STATUS_TODO)
-                    ->set_width(25),
+                    ->set_width(33),
 
                 Field::make('select', self::FIELD_PRIORITY, __('Priorité', 'lemur'))
                     ->set_options([
@@ -178,28 +144,16 @@ class Tasks
                         self::PRIORITY_HIGH   => __('Haute', 'lemur'),
                     ])
                     ->set_default_value(self::PRIORITY_MEDIUM)
-                    ->set_width(25),
+                    ->set_width(33),
 
                 Field::make('date', self::FIELD_DUE_DATE, __('Échéance', 'lemur'))
                     ->set_storage_format('Y-m-d')
-                    ->set_width(25),
+                    ->set_width(34),
 
-                Field::make('text', self::FIELD_SEASON, __('Saison', 'lemur'))
-                    ->set_default_value(self::getCurrentSeason())
-                    ->set_width(25)
-                    ->set_help_text(__('Format: 2024-2025', 'lemur')),
+                Field::make('association', self::FIELD_ASSIGNED_TO, __('Responsables', 'lemur'))
+                    ->set_types([['type' => 'user']]),
 
-                Field::make('text', self::FIELD_ORDER, __('Ordre', 'lemur'))
-                    ->set_attribute('type', 'number')
-                    ->set_default_value('0')
-                    ->set_width(25)
-                    ->set_help_text(__('Pour le tri dans le Kanban', 'lemur')),
-
-                Field::make('association', self::FIELD_ASSIGNED_TO, __('Assigné à', 'lemur'))
-                    ->set_types([['type' => 'user']])
-                    ->set_width(75),
-
-                Field::make('complex', self::FIELD_CHECKLIST, __('Checklist', 'lemur'))
+                Field::make('complex', self::FIELD_CHECKLIST, __('Sous-tâches', 'lemur'))
                     ->add_fields([
                         Field::make('text', 'item', __('Élément', 'lemur'))
                             ->set_width(80),
@@ -208,9 +162,19 @@ class Tasks
                     ])
                     ->set_collapsed(true)
                     ->set_header_template('<%- item %>')
-                    ->set_help_text(__('Liste de sous-tâches à cocher', 'lemur')),
+                    ->set_help_text(__('Cochez chaque sous-tâche à mesure qu’elle avance.', 'lemur')),
+            ])
+            ->add_tab(__('Saison et récurrence', 'lemur'), [
+                Field::make('text', self::FIELD_SEASON, __('Saison', 'lemur'))
+                    ->set_default_value(self::getCurrentSeason())
+                    ->set_width(50)
+                    ->set_help_text(__('Format : 2024-2025.', 'lemur')),
 
-                // Recurring task fields
+                Field::make('text', self::FIELD_ORDER, __('Ordre dans le Kanban', 'lemur'))
+                    ->set_attribute('type', 'number')
+                    ->set_default_value('0')
+                    ->set_width(50),
+
                 Field::make('separator', 'sep_recurring', __('Récurrence annuelle', 'lemur')),
 
                 Field::make('checkbox', self::FIELD_IS_RECURRING, __('Tâche récurrente', 'lemur'))
@@ -231,241 +195,7 @@ class Tasks
     }
 
     /**
-     * Register REST API routes
-     */
-    public static function registerRestRoutes(): void
-    {
-        // GET /lemur/v1/tasks - List tasks
-        register_rest_route('lemur/v1', '/tasks', [
-            'methods'             => 'GET',
-            'callback'            => [self::class, 'restGetTasks'],
-            'permission_callback' => [self::class, 'canViewTasks'],
-            'args'                => [
-                'status' => ['type' => 'string'],
-                'season' => ['type' => 'string'],
-            ],
-        ]);
-
-        // PATCH /lemur/v1/tasks/{id} - Update task (status, order, priority)
-        register_rest_route('lemur/v1', '/tasks/(?P<id>\d+)', [
-            'methods'             => 'PATCH',
-            'callback'            => [self::class, 'restUpdateTask'],
-            'permission_callback' => [self::class, 'canEditTask'],
-            'args'                => [
-                'id' => [
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param) && (int) $param > 0;
-                    },
-                ],
-            ],
-        ]);
-
-        // POST /lemur/v1/tasks/{id}/reorder - Reorder task in column
-        register_rest_route('lemur/v1', '/tasks/(?P<id>\d+)/reorder', [
-            'methods'             => 'POST',
-            'callback'            => [self::class, 'restReorderTask'],
-            'permission_callback' => [self::class, 'canEditTask'],
-        ]);
-    }
-
-    /**
-     * Check if user can view tasks
-     */
-    public static function canViewTasks(): bool
-    {
-        return Capabilities::canAccessMemberArea();
-    }
-
-    /**
-     * Check if user can edit tasks
-     */
-    public static function canEditTask(): bool
-    {
-        return Capabilities::canEditTodos();
-    }
-
-    /**
-     * REST handler: Get tasks list
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
-    public static function restGetTasks(\WP_REST_Request $request): \WP_REST_Response
-    {
-        $args = [
-            'post_type'      => self::POST_TYPE,
-            'posts_per_page' => -1,
-            'orderby'        => 'meta_value_num',
-            'meta_key'       => '_' . self::FIELD_ORDER,
-            'order'          => 'ASC',
-        ];
-
-        // Filter by status
-        $status = $request->get_param('status');
-        if (!empty($status) && in_array($status, [self::STATUS_TODO, self::STATUS_IN_PROGRESS, self::STATUS_DONE], true)) {
-            $args['meta_query'] = [
-                [
-                    'key'   => '_' . self::FIELD_STATUS,
-                    'value' => $status,
-                ],
-            ];
-        }
-
-        // Filter by season
-        $season = $request->get_param('season');
-        if (!empty($season)) {
-            $args['meta_query'] = $args['meta_query'] ?? [];
-            $args['meta_query'][] = [
-                'key'   => '_' . self::FIELD_SEASON,
-                'value' => sanitize_text_field($season),
-            ];
-        }
-
-        $tasks = get_posts($args);
-
-        $data = array_map(function ($task) {
-            return self::formatTaskForApi($task);
-        }, $tasks);
-
-        return new \WP_REST_Response($data, 200);
-    }
-
-    /**
-     * REST handler: Update task
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
-    public static function restUpdateTask(\WP_REST_Request $request): \WP_REST_Response
-    {
-        $task_id = (int) $request->get_param('id');
-        $data = $request->get_json_params();
-
-        // Verify task exists
-        $task = get_post($task_id);
-        if (!$task || $task->post_type !== self::POST_TYPE) {
-            return new \WP_REST_Response(['error' => 'Task not found'], 404);
-        }
-
-        // Update status
-        if (isset($data['status'])) {
-            $allowed_statuses = [self::STATUS_TODO, self::STATUS_IN_PROGRESS, self::STATUS_DONE];
-            if (in_array($data['status'], $allowed_statuses, true)) {
-                carbon_set_post_meta($task_id, self::FIELD_STATUS, $data['status']);
-            }
-        }
-
-        // Update priority
-        if (isset($data['priority'])) {
-            $allowed_priorities = [self::PRIORITY_LOW, self::PRIORITY_MEDIUM, self::PRIORITY_HIGH];
-            if (in_array($data['priority'], $allowed_priorities, true)) {
-                carbon_set_post_meta($task_id, self::FIELD_PRIORITY, $data['priority']);
-            }
-        }
-
-        // Update order
-        if (isset($data['order'])) {
-            carbon_set_post_meta($task_id, self::FIELD_ORDER, (int) $data['order']);
-        }
-
-        // Update due date
-        if (isset($data['due_date'])) {
-            $date = sanitize_text_field($data['due_date']);
-            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-                carbon_set_post_meta($task_id, self::FIELD_DUE_DATE, $date);
-            }
-        }
-
-        return new \WP_REST_Response([
-            'success' => true,
-            'task'    => self::formatTaskForApi(get_post($task_id)),
-        ], 200);
-    }
-
-    /**
-     * REST handler: Reorder task
-     *
-     * @param \WP_REST_Request $request REST request
-     * @return \WP_REST_Response
-     */
-    public static function restReorderTask(\WP_REST_Request $request): \WP_REST_Response
-    {
-        $task_id = (int) $request->get_param('id');
-        $data = $request->get_json_params();
-
-        // Verify task exists
-        $task = get_post($task_id);
-        if (!$task || $task->post_type !== self::POST_TYPE) {
-            return new \WP_REST_Response(['error' => 'Task not found'], 404);
-        }
-
-        // Update order for all tasks in the same column
-        if (isset($data['order']) && is_array($data['order'])) {
-            foreach ($data['order'] as $index => $id) {
-                carbon_set_post_meta((int) $id, self::FIELD_ORDER, $index);
-            }
-        }
-
-        return new \WP_REST_Response(['success' => true], 200);
-    }
-
-    /**
-     * Format task for API response
-     *
-     * @param \WP_Post $task Task post
-     * @return array<string, mixed>
-     */
-    public static function formatTaskForApi(\WP_Post $task): array
-    {
-        $assigned = carbon_get_post_meta($task->ID, self::FIELD_ASSIGNED_TO);
-        $assigned_users = [];
-
-        if (!empty($assigned) && is_array($assigned)) {
-            foreach ($assigned as $assignment) {
-                if (isset($assignment['id'])) {
-                    $user = get_user_by('id', $assignment['id']);
-                    if ($user) {
-                        $assigned_users[] = [
-                            'id'   => $user->ID,
-                            'name' => $user->display_name,
-                        ];
-                    }
-                }
-            }
-        }
-
-        $checklist = carbon_get_post_meta($task->ID, self::FIELD_CHECKLIST);
-        $checklist_data = [];
-
-        if (!empty($checklist) && is_array($checklist)) {
-            foreach ($checklist as $item) {
-                $checklist_data[] = [
-                    'item' => $item['item'] ?? '',
-                    'done' => !empty($item['done']),
-                ];
-            }
-        }
-
-        $terms = wp_get_post_terms($task->ID, self::TAXONOMY);
-        $category = !empty($terms) && !is_wp_error($terms) ? $terms[0]->name : null;
-
-        return [
-            'id'          => $task->ID,
-            'title'       => get_the_title($task),
-            'description' => apply_filters('the_content', $task->post_content),
-            'status'      => carbon_get_post_meta($task->ID, self::FIELD_STATUS) ?: self::STATUS_TODO,
-            'priority'    => carbon_get_post_meta($task->ID, self::FIELD_PRIORITY) ?: self::PRIORITY_MEDIUM,
-            'due_date'    => carbon_get_post_meta($task->ID, self::FIELD_DUE_DATE),
-            'season'      => carbon_get_post_meta($task->ID, self::FIELD_SEASON),
-            'order'       => (int) carbon_get_post_meta($task->ID, self::FIELD_ORDER),
-            'assigned_to' => $assigned_users,
-            'checklist'   => $checklist_data,
-            'category'    => $category,
-        ];
-    }
-
-    /**
-     * Get current season (e.g., "2024-2025")
+     * Season label, e.g. "2024-2025"
      */
     public static function getCurrentSeason(): string
     {
@@ -481,8 +211,6 @@ class Tasks
     }
 
     /**
-     * Add custom admin columns
-     *
      * @param array<string, string> $columns Existing columns
      * @return array<string, string>
      */
@@ -504,12 +232,6 @@ class Tasks
         return $new_columns;
     }
 
-    /**
-     * Render custom admin columns
-     *
-     * @param string $column  Column key
-     * @param int    $post_id Post ID
-     */
     public static function renderAdminColumns(string $column, int $post_id): void
     {
         switch ($column) {
@@ -584,8 +306,6 @@ class Tasks
     }
 
     /**
-     * Make columns sortable
-     *
      * @param array<string, string> $columns Sortable columns
      * @return array<string, string>
      */
@@ -599,8 +319,6 @@ class Tasks
     }
 
     /**
-     * Filter capabilities for task management
-     *
      * @param array<string, bool> $allcaps All capabilities
      * @param array<string>       $caps    Required capabilities
      * @param array<mixed>        $args    Arguments
@@ -630,8 +348,6 @@ class Tasks
     }
 
     /**
-     * Get tasks grouped by status (for Kanban)
-     *
      * @param string|null $season Season filter
      * @return array<string, array<\WP_Post>>
      */
@@ -698,8 +414,6 @@ class Tasks
     }
 
     /**
-     * Get day options (1-31)
-     *
      * @return array<string, string>
      */
     private static function getDayOptions(): array
@@ -714,8 +428,6 @@ class Tasks
     }
 
     /**
-     * Add bulk actions for generating recurring tasks
-     *
      * @param array<string, string> $actions Existing bulk actions
      * @return array<string, string>
      */
@@ -732,8 +444,6 @@ class Tasks
     }
 
     /**
-     * Get next season
-     *
      * @return string Next season (e.g., "2025-2026")
      */
     public static function getNextSeason(): string
@@ -746,17 +456,12 @@ class Tasks
             return $start_year . '-' . ($start_year + 1);
         }
 
-        // Fallback
         $year = (int) date('Y');
         return ($year + 1) . '-' . ($year + 2);
     }
 
-    /**
-     * Handle admin action for generating recurring tasks
-     */
     public static function handleGenerateRecurringTasks(): void
     {
-        // Check for bulk action
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $action = isset($_GET['action']) ? sanitize_text_field($_GET['action']) : '';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -766,7 +471,6 @@ class Tasks
             return;
         }
 
-        // Verify nonce and capability
         if (!check_admin_referer('bulk-posts')) {
             return;
         }
@@ -775,11 +479,9 @@ class Tasks
             return;
         }
 
-        // Generate tasks for next season
         $next_season = self::getNextSeason();
         $count = self::generateRecurringTasks($next_season);
 
-        // Redirect with result
         $redirect = add_query_arg([
             'post_type'             => self::POST_TYPE,
             'recurring_generated'   => $count,
@@ -791,8 +493,6 @@ class Tasks
     }
 
     /**
-     * Generate recurring tasks for a new season
-     *
      * @param string $new_season Target season (e.g., "2025-2026")
      * @return int Number of tasks created
      */
@@ -831,23 +531,19 @@ class Tasks
             $existing_titles[] = $task->post_title;
         }
 
-        // Parse new season start year
         $parts = explode('-', $new_season);
         $season_start_year = (int) ($parts[0] ?? date('Y'));
 
         $created = 0;
 
         foreach ($recurring_tasks as $source_task) {
-            // Skip if task with same title already exists for this season
             if (in_array($source_task->post_title, $existing_titles, true)) {
                 continue;
             }
 
-            // Get recurring settings
             $recurring_month = (int) carbon_get_post_meta($source_task->ID, self::FIELD_RECURRING_MONTH);
             $recurring_day = (int) carbon_get_post_meta($source_task->ID, self::FIELD_RECURRING_DAY);
 
-            // Calculate due date based on season month
             $due_date = '';
             if ($recurring_month > 0 && $recurring_day > 0) {
                 // Season months 1-4 = September-December (same year as season start)
@@ -862,14 +558,13 @@ class Tasks
                     $calendar_year = $season_start_year + 1;
                 }
 
-                // Validate day for the month
+                // A day past the end of the month falls back to its last day.
                 $days_in_month = (int) date('t', mktime(0, 0, 0, $calendar_month, 1, $calendar_year));
                 $valid_day = min($recurring_day, $days_in_month);
 
                 $due_date = sprintf('%04d-%02d-%02d', $calendar_year, $calendar_month, $valid_day);
             }
 
-            // Create new task
             $new_task_id = wp_insert_post([
                 'post_type'    => self::POST_TYPE,
                 'post_status'  => 'publish',
@@ -881,29 +576,25 @@ class Tasks
                 continue;
             }
 
-            // Copy meta fields
             carbon_set_post_meta($new_task_id, self::FIELD_STATUS, self::STATUS_TODO);
             carbon_set_post_meta($new_task_id, self::FIELD_PRIORITY, carbon_get_post_meta($source_task->ID, self::FIELD_PRIORITY) ?: self::PRIORITY_MEDIUM);
             carbon_set_post_meta($new_task_id, self::FIELD_SEASON, $new_season);
             carbon_set_post_meta($new_task_id, self::FIELD_ORDER, carbon_get_post_meta($source_task->ID, self::FIELD_ORDER));
 
-            // Set due date if calculated
             if (!empty($due_date)) {
                 carbon_set_post_meta($new_task_id, self::FIELD_DUE_DATE, $due_date);
             }
 
-            // Copy recurring settings
             carbon_set_post_meta($new_task_id, self::FIELD_IS_RECURRING, 'yes');
             carbon_set_post_meta($new_task_id, self::FIELD_RECURRING_MONTH, (string) $recurring_month);
             carbon_set_post_meta($new_task_id, self::FIELD_RECURRING_DAY, (string) $recurring_day);
 
-            // Copy assigned users
             $assigned = carbon_get_post_meta($source_task->ID, self::FIELD_ASSIGNED_TO);
             if (!empty($assigned)) {
                 carbon_set_post_meta($new_task_id, self::FIELD_ASSIGNED_TO, $assigned);
             }
 
-            // Copy checklist (reset done status)
+            // The checklist is copied with every item unticked.
             $checklist = carbon_get_post_meta($source_task->ID, self::FIELD_CHECKLIST);
             if (!empty($checklist) && is_array($checklist)) {
                 $new_checklist = array_map(function ($item) {
@@ -915,7 +606,6 @@ class Tasks
                 carbon_set_post_meta($new_task_id, self::FIELD_CHECKLIST, $new_checklist);
             }
 
-            // Copy taxonomy terms
             $terms = wp_get_post_terms($source_task->ID, self::TAXONOMY, ['fields' => 'ids']);
             if (!empty($terms) && !is_wp_error($terms)) {
                 wp_set_post_terms($new_task_id, $terms, self::TAXONOMY);
@@ -927,9 +617,6 @@ class Tasks
         return $created;
     }
 
-    /**
-     * Display admin notices for recurring task generation
-     */
     public static function adminNotices(): void
     {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended

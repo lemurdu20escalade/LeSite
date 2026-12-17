@@ -10,16 +10,19 @@
 declare(strict_types=1);
 
 use Lemur\CustomPostTypes\Events;
+use Lemur\Fields\ThemeOptions;
 
 get_header();
 
-// Get filter parameters
+$eyebrow = trim((string) lemur_get_option(ThemeOptions::FIELD_EVENTS_ARCHIVE_EYEBROW, ''));
+$title = trim((string) lemur_get_option(ThemeOptions::FIELD_EVENTS_ARCHIVE_TITLE, ''));
+$lead = trim((string) lemur_get_option(ThemeOptions::FIELD_EVENTS_ARCHIVE_LEAD, ''));
+
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $current_type = isset($_GET['type']) ? sanitize_text_field(wp_unslash($_GET['type'])) : '';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $show_past = isset($_GET['show_past']);
 
-// Get event types for filter
 $event_types = get_terms([
     'taxonomy'   => Events::TAXONOMY,
     'hide_empty' => true,
@@ -27,18 +30,25 @@ $event_types = get_terms([
 ?>
 
 <main id="main-content" class="site-main">
-    <div class="container">
-        <header class="archive-header">
-            <h1 class="archive-header__title">
-                <?php esc_html_e('Événements', 'lemur'); ?>
-            </h1>
-            <p class="archive-header__description">
-                <?php esc_html_e('Sorties, compétitions et événements du club.', 'lemur'); ?>
-            </p>
+    <?php if ($eyebrow !== '' || $title !== '' || $lead !== '') : ?>
+        <header class="page-header">
+            <div class="container">
+                <?php if ($eyebrow !== '') : ?>
+                    <p class="eyebrow"><?php echo esc_html($eyebrow); ?></p>
+                <?php endif; ?>
+                <?php if ($title !== '') : ?>
+                    <h1 class="page-header__title"><?php echo esc_html($title); ?></h1>
+                <?php endif; ?>
+                <?php if ($lead !== '') : ?>
+                    <p class="page-header__lead"><?php echo esc_html($lead); ?></p>
+                <?php endif; ?>
+            </div>
         </header>
+    <?php endif; ?>
 
+    <div class="container events-archive">
         <div class="archive-controls">
-            <nav class="archive-filters" role="navigation" aria-label="<?php esc_attr_e('Filtrer les événements', 'lemur'); ?>">
+            <nav class="archive-filters" aria-label="<?php esc_attr_e('Filtrer les événements', 'lemur'); ?>">
                 <?php
                 $all_url = remove_query_arg('type', get_post_type_archive_link(Events::POST_TYPE));
                 if ($show_past) {
@@ -108,18 +118,18 @@ $event_types = get_terms([
             <?php the_posts_pagination([
                 'mid_size'  => 2,
                 'prev_text' => sprintf(
-                    '<span class="sr-only">%s</span>%s',
-                    esc_html__('Page précédente', 'lemur'),
-                    lemur_ui_icon('chevron-right', ['class' => 'pagination__icon pagination__icon--prev'])
+                    '%s<span class="sr-only">%s</span>',
+                    lemur_ui_icon('chevron-left'),
+                    esc_html__('Page précédente', 'lemur')
                 ),
                 'next_text' => sprintf(
                     '<span class="sr-only">%s</span>%s',
                     esc_html__('Page suivante', 'lemur'),
-                    lemur_ui_icon('chevron-right', ['class' => 'pagination__icon'])
+                    lemur_ui_icon('chevron-right')
                 ),
             ]); ?>
         <?php else : ?>
-            <div class="no-results">
+            <div class="no-results frame">
                 <p><?php esc_html_e('Aucun événement à venir pour le moment.', 'lemur'); ?></p>
 
                 <?php if (!$show_past) : ?>
@@ -129,7 +139,7 @@ $event_types = get_terms([
                         $past_url = add_query_arg('type', $current_type, $past_url);
                     }
                     ?>
-                    <a href="<?php echo esc_url($past_url); ?>" class="btn btn--outline">
+                    <a href="<?php echo esc_url($past_url); ?>" class="btn btn--secondary">
                         <?php esc_html_e('Voir les événements passés', 'lemur'); ?>
                     </a>
                 <?php endif; ?>

@@ -1,0 +1,61 @@
+/**
+ * Home: hero, collectives tile
+ *
+ * The blue square with the number of collectives, over the photo.
+ *
+ * @package Lemur
+ */
+
+/* A sibling of the photo, laid over its bottom left corner by the grid. On
+   desktop it takes the row of the navy block, so both start on the same line
+   and the square is as tall as that block. */
+.home-hero__collectives {
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: clamp(8.25rem, 15vw, 12.25rem);
+  aspect-ratio: 1;
+
+  @media (min-width: 900px) {
+    grid-column: media-start / bleed-end;
+    align-self: stretch;
+    width: auto;
+  }
+  margin: 0;
+  padding: clamp(0.75rem, 1.4vw, 1.25rem);
+  font-size: clamp(0.8125rem, 1.1vw, 1rem);
+  font-weight: var(--fontWeight-semibold);
+  line-height: 1.2;
+  color: inherit;
+  text-decoration: none;
+  background-color: var(--color-primary-600);
+
+  /* Stacked, the tile touches the left edge of the screen: its text lines up
+     with the text of the blocks around it. */
+  @media (max-width: 899px) {
+    padding-left: var(--page-gutter);
+  }
+
+  strong {
+    display: block;
+    margin-bottom: var(--spacing-2);
+    font-size: clamp(3.25rem, 6.6vw, 5.5rem);
+    font-weight: var(--fontWeight-extrabold);
+    line-height: 0.85;
+    letter-spacing: -0.03em;
+  }
+}
+
+a.home-hero__collectives {
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    color: inherit;
+    background-color: var(--color-bg-accent);
+  }
+}

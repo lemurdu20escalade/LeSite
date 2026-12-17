@@ -1,36 +1,32 @@
 <?php
 /**
- * Template: Page d'accueil
+ * Front page template.
  *
  * @package Lemur
  */
 
 get_header();
+
+// Where and when to climb comes right after the hero: it is what most visitors look for.
+$home_sections = [
+    'hero-banner',
+    'home-intro',
+    'home-grimper',
+    'home-actu',
+    'home-values',
+    'home-activities',
+    'choupisson',
+    'cta-adhesion',
+    'prefooter-fsgt',
+];
 ?>
 
 <main id="main-content" class="site-main">
-
-    <?php // 1. BANNER - Logo + Photo + Slogan ?>
-    <?php get_template_part('templates/parts/sections/hero-banner'); ?>
-
-    <?php // 2. VALEURS / L'ASSO (mention FSGT) ?>
-    <?php get_template_part('templates/parts/sections/home-values'); ?>
-
-    <?php // 3. GRIMPER - Tableaux créneaux ?>
-    <?php get_template_part('templates/parts/sections/home-grimper'); ?>
-
-    <?php // 4. ACTIVITÉS - Ce qu'on fait ?>
-    <?php get_template_part('templates/parts/sections/home-activities'); ?>
-
-    <?php // 5. ACTU - Section conditionnelle ?>
-    <?php get_template_part('templates/parts/sections/home-actu'); ?>
-
-    <?php // 6. NOUS REJOINDRE - CTA Adhésion ?>
-    <?php get_template_part('templates/parts/sections/cta-adhesion'); ?>
-
-    <?php // 7. FSGT - Préfooter ?>
-    <?php get_template_part('templates/parts/sections/prefooter-fsgt'); ?>
-
+    <?php
+    foreach ($home_sections as $home_section) {
+        get_template_part('templates/parts/sections/' . $home_section);
+    }
+    ?>
 </main>
 
 <?php

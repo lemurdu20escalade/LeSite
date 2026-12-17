@@ -2,10 +2,35 @@
  * Breakpoint Utilities
  *
  * Responsive visibility and container utilities.
- * Uses custom media queries based on design tokens.
  *
  * @package Lemur
  */
+
+/* Layout grid shared by every section.
+   --page-gutter: space between the viewport edge and the content (the
+     container padding); full-bleed blocks reuse it to line up with the rest.
+   --grid-gap: the one gutter between columns. Inside the container, layouts
+     sit on twelve columns: equal grids of 2, 3, 4 or 6 columns land on them
+     as long as they use this gap, uneven splits use spans of twelve.
+   --section-space: vertical padding of a section. */
+:root {
+  --page-gutter: var(--spacing-4);
+  --grid-gap: var(--spacing-4);
+  --section-space: clamp(3rem, 2rem + 4vw, 6rem);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: var(--spacing-6);
+    --grid-gap: var(--spacing-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-gutter: var(--spacing-8);
+  }
+}
 
 /* Container */
 .container {
@@ -13,8 +38,8 @@
   max-width: var(--container-maxWidth);
   margin-left: auto;
   margin-right: auto;
-  padding-left: var(--spacing-4);
-  padding-right: var(--spacing-4);
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
 }
 
 /* Responsive visibility utilities */
@@ -43,11 +68,6 @@
   .md\:flex { display: flex; }
   .md\:inline-flex { display: inline-flex; }
   .md\:grid { display: grid; }
-
-  .container {
-    padding-left: var(--spacing-6);
-    padding-right: var(--spacing-6);
-  }
 }
 
 /* LG breakpoint (1024px) */
@@ -58,11 +78,6 @@
   .lg\:flex { display: flex; }
   .lg\:inline-flex { display: inline-flex; }
   .lg\:grid { display: grid; }
-
-  .container {
-    padding-left: var(--spacing-8);
-    padding-right: var(--spacing-8);
-  }
 }
 
 /* XL breakpoint (1280px) */

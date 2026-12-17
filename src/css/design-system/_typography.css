@@ -12,7 +12,7 @@ body {
   font-size: var(--fontSize-base);
   font-weight: var(--fontWeight-normal);
   line-height: var(--lineHeight-normal);
-  color: var(--color-text-primary);
+  color: var(--color-text-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -22,23 +22,58 @@ h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
   font-family: var(--fontFamily-heading);
   font-weight: var(--fontWeight-bold);
-  line-height: var(--lineHeight-tight);
-  color: var(--color-text-primary);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--color-heading);
+  text-wrap: balance;
   margin-top: 0;
   margin-bottom: var(--spacing-4);
 }
 
-h1, .h1 { font-size: var(--fontSize-4xl); }
-h2, .h2 { font-size: var(--fontSize-3xl); }
+h1, .h1 { font-size: var(--fontSize-5xl); }
+h2, .h2 { font-size: var(--fontSize-4xl); }
+
+/* Poster voice: the two top levels are set in heavy capitals. The leading
+   leaves room for accented capitals (À, È, É): any tighter and the accent
+   touches the line above when a title wraps. */
+h1, .h1,
+h2, .h2 {
+  font-weight: var(--fontWeight-extrabold);
+  line-height: 1.08;
+  text-transform: uppercase;
+}
+
 h3, .h3 { font-size: var(--fontSize-2xl); }
 h4, .h4 { font-size: var(--fontSize-xl); }
-h5, .h5 { font-size: var(--fontSize-lg); }
-h6, .h6 { font-size: var(--fontSize-base); }
+h5, .h5 { font-size: var(--fontSize-lg); letter-spacing: -0.01em; }
+h6, .h6 { font-size: var(--fontSize-base); letter-spacing: 0; }
 
 /* Paragraph */
 p {
   margin-top: 0;
   margin-bottom: var(--spacing-4);
+  text-wrap: pretty;
+}
+
+/* Small uppercase label that opens a section */
+.eyebrow {
+  font-size: var(--fontSize-xs);
+  font-weight: var(--fontWeight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+}
+
+/* Outlined pill tag */
+.pill {
+  display: inline-block;
+  padding: var(--spacing-1) var(--spacing-3);
+  font-size: var(--fontSize-xs);
+  font-weight: var(--fontWeight-semibold);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  border: 1.5px solid currentColor;
+  border-radius: var(--borderRadius-full);
 }
 
 /* Links */
@@ -51,10 +86,31 @@ a {
     color: var(--color-text-link-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--color-border-focus);
-    outline-offset: 2px;
+  /* A link already underlined at rest keeps a hairline, so that the thick
+     underline of the hover below still reads as a change. */
+  &:where(:not([class])) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
+}
+
+/* One hover for every text link of the site: a thick underline, on top of
+   the colour shift above where the ground allows one. Bare links get it by
+   default; the classes listed are the text links that carry a class. Buttons,
+   pills, cards and the header tabs have their own hover. */
+a:where(:not([class])):hover,
+:is(
+  .home-section__more,
+  .values-fsgt__link,
+  .prefooter-fsgt__link,
+  .collectifs-table__link,
+  .single-post__back,
+  .search-card__link,
+  .breadcrumb__link
+):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 
 /* Text utilities */

@@ -1,8 +1,6 @@
 <?php
 /**
- * Calendrier Espace Membre
- *
- * Monthly calendar view with events and tasks.
+ * Member area: monthly calendar of events and tasks.
  *
  * @package Lemur
  */
@@ -11,11 +9,9 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-// Get current month/year or from query params
 $month = isset($_GET['month']) ? max(1, min(12, (int) $_GET['month'])) : (int) date('n');
 $year = isset($_GET['year']) ? max(2020, min(2030, (int) $_GET['year'])) : (int) date('Y');
 
-// Calculate previous/next month
 $prev_month = $month - 1;
 $prev_year = $year;
 if ($prev_month < 1) {
@@ -30,16 +26,13 @@ if ($next_month > 12) {
     $next_year++;
 }
 
-// Get calendar data
 $calendar_data = lemur_get_calendar_data($month, $year);
 
-// Month info
 $first_day_timestamp = mktime(0, 0, 0, $month, 1, $year);
 $days_in_month = (int) date('t', $first_day_timestamp);
 $first_day_of_week = (int) date('N', $first_day_timestamp); // 1 = Monday
 $month_name = date_i18n('F Y', $first_day_timestamp);
 
-// Weekday names
 $weekdays = [
     __('Lun', 'lemur'),
     __('Mar', 'lemur'),
@@ -54,15 +47,12 @@ $today = date('Y-m-d');
 ?>
 
 <div class="member-calendar" data-month="<?php echo esc_attr($month); ?>" data-year="<?php echo esc_attr($year); ?>">
-    <!-- Header -->
     <header class="calendar__header">
         <h1 class="calendar__page-title"><?php esc_html_e('Calendrier', 'lemur'); ?></h1>
     </header>
 
-    <!-- Navigation -->
     <?php lemur_render_member_nav('calendrier-membres'); ?>
 
-    <!-- Calendar Navigation -->
     <div class="calendar__nav-bar">
         <a href="<?php echo esc_url(add_query_arg(['month' => $prev_month, 'year' => $prev_year])); ?>"
            class="calendar__nav-btn calendar__nav-btn--prev"
@@ -83,7 +73,6 @@ $today = date('Y-m-d');
         </a>
     </div>
 
-    <!-- Legend -->
     <div class="calendar__legend">
         <span class="calendar__legend-item calendar__legend-item--event">
             <span class="calendar__legend-dot" aria-hidden="true"></span>
@@ -95,9 +84,7 @@ $today = date('Y-m-d');
         </span>
     </div>
 
-    <!-- Calendar Grid -->
-    <div class="calendar__grid" role="grid" aria-label="<?php echo esc_attr($month_name); ?>">
-        <!-- Weekday Headers -->
+    <div class="calendar__grid" role="grid" data-columns="7" aria-label="<?php echo esc_attr($month_name); ?>">
         <div class="calendar__weekdays" role="row">
             <?php foreach ($weekdays as $day): ?>
                 <div class="calendar__weekday" role="columnheader">
@@ -106,17 +93,14 @@ $today = date('Y-m-d');
             <?php endforeach; ?>
         </div>
 
-        <!-- Days Grid -->
         <div class="calendar__days" role="rowgroup">
             <?php
-            // Empty cells before first day
             for ($i = 1; $i < $first_day_of_week; $i++):
             ?>
                 <div class="calendar__day calendar__day--empty" role="gridcell" aria-hidden="true"></div>
             <?php endfor; ?>
 
             <?php
-            // Days of month
             for ($day = 1; $day <= $days_in_month; $day++):
                 $date_key = sprintf('%04d-%02d-%02d', $year, $month, $day);
                 $day_data = $calendar_data[$date_key] ?? ['events' => [], 'tasks' => []];
@@ -172,7 +156,6 @@ $today = date('Y-m-d');
             <?php endfor; ?>
 
             <?php
-            // Empty cells after last day
             $last_day_of_week = (int) date('N', mktime(0, 0, 0, $month, $days_in_month, $year));
             for ($i = $last_day_of_week; $i < 7; $i++):
             ?>
@@ -181,7 +164,6 @@ $today = date('Y-m-d');
         </div>
     </div>
 
-    <!-- Upcoming items list (mobile-friendly) -->
     <section class="calendar__upcoming" aria-labelledby="upcoming-title">
         <h3 id="upcoming-title" class="calendar__upcoming-title">
             <?php esc_html_e('Ce mois-ci', 'lemur'); ?>
@@ -223,7 +205,6 @@ $today = date('Y-m-d');
         <?php endif; ?>
     </section>
 
-    <!-- Quick navigation -->
     <footer class="calendar__footer">
         <a href="<?php echo esc_url(add_query_arg(['month' => (int) date('n'), 'year' => (int) date('Y')])); ?>"
            class="calendar__today-btn">

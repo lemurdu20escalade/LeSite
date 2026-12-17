@@ -12,67 +12,55 @@ use Lemur\CustomPostTypes\Collectives;
 get_header();
 
 $collective_id = get_the_ID();
-$description = carbon_get_post_meta($collective_id, Collectives::FIELD_DESCRIPTION);
-$objectives_raw = carbon_get_post_meta($collective_id, Collectives::FIELD_OBJECTIVES);
-$email = carbon_get_post_meta($collective_id, Collectives::FIELD_EMAIL);
-$mailing_list = carbon_get_post_meta($collective_id, Collectives::FIELD_MAILING_LIST);
-$meeting_frequency = carbon_get_post_meta($collective_id, Collectives::FIELD_MEETING_FREQUENCY);
-$color = carbon_get_post_meta($collective_id, Collectives::FIELD_COLOR);
+$description = (string) carbon_get_post_meta($collective_id, Collectives::FIELD_DESCRIPTION);
+$objectives_raw = (string) carbon_get_post_meta($collective_id, Collectives::FIELD_OBJECTIVES);
+$practical_content = trim((string) carbon_get_post_meta($collective_id, Collectives::FIELD_REVIEW));
+$contact = Collectives::contact($collective_id);
+$contact_email = $contact['email'];
+$mailing_list = $contact['list'];
+$list_address = $contact['list_address'];
+$meeting_frequency = trim((string) carbon_get_post_meta($collective_id, Collectives::FIELD_MEETING_FREQUENCY));
 
-$objectives = [];
-if ($objectives_raw) {
-    $objectives = array_filter(array_map('trim', explode("\n", $objectives_raw)));
-}
+$objectives = array_filter(array_map('trim', explode("\n", $objectives_raw)), static fn (string $line): bool => $line !== '');
 
-$categories = get_the_terms($collective_id, Collectives::TAXONOMY);
+$domains = get_the_terms($collective_id, Collectives::TAXONOMY);
+$domain = is_array($domains) ? $domains[0]->name : '';
+
+$same_address = $list_address !== '' && strcasecmp($list_address, $contact_email) === 0;
+$show_list = $mailing_list !== '' && !$same_address;
+$has_details = $meeting_frequency !== '' || $show_list;
+$has_practical_info = $meeting_frequency !== '' || $mailing_list !== '' || $contact_email !== '';
+$layout_class = 'collective-single__layout' . ($has_practical_info ? ' collective-single__layout--with-aside' : '');
+$has_body = $description !== '' || $objectives !== [] || $practical_content !== '' || $has_practical_info;
 ?>
 
-<main id="main-content" class="site-main site-main--flush" style="--collective-color: <?php echo esc_attr($color ?: '#64748b'); ?>">
+<main id="main-content" class="site-main">
     <article class="collective-single">
-        <header class="collective-single__hero">
-            <!-- Decorative accent element -->
-            <div class="collective-single__hero-accent" aria-hidden="true"></div>
-
+        <header class="page-header">
             <div class="container">
-                <div class="collective-single__hero-content">
-                    <?php if ($categories && !is_wp_error($categories)) : ?>
-                        <span class="collective-single__category">
-                            <span class="collective-single__category-dot" aria-hidden="true"></span>
-                            <?php echo esc_html($categories[0]->name); ?>
-                        </span>
-                    <?php endif; ?>
-
-                    <h1 class="collective-single__title"><?php the_title(); ?></h1>
-
-                    <?php if ($description) : ?>
-                        <p class="collective-single__excerpt">
-                            <?php echo esc_html(wp_trim_words(wp_strip_all_tags($description), 30, '...')); ?>
-                        </p>
-                    <?php endif; ?>
-
-                    <!-- Visual color indicator bar -->
-                    <div class="collective-single__color-bar" aria-hidden="true">
-                        <span class="collective-single__color-bar-fill"></span>
-                    </div>
-                </div>
+                <?php if ($domain !== '') : ?>
+                    <p class="eyebrow"><?php echo esc_html($domain); ?></p>
+                <?php endif; ?>
+                <h1 class="page-header__title"><?php echo esc_html(get_the_title($collective_id)); ?></h1>
             </div>
         </header>
 
-        <div class="container">
-            <div class="collective-single__layout">
+        <div class="container section-space">
+            <?php if ($has_body) : ?>
+            <div class="<?php echo esc_attr($layout_class); ?>">
                 <div class="collective-single__main">
-                    <?php if ($description) : ?>
+                    <?php if ($description !== '') : ?>
                         <section class="collective-single__section">
-                            <h2><?php esc_html_e('Présentation', 'lemur'); ?></h2>
-                            <div class="collective-single__description prose">
+                            <h2 class="collective-single__heading"><?php esc_html_e('Présentation', 'lemur'); ?></h2>
+                            <div class="collective-single__description">
                                 <?php echo wp_kses_post($description); ?>
                             </div>
                         </section>
                     <?php endif; ?>
 
-                    <?php if (!empty($objectives)) : ?>
+                    <?php if ($objectives !== []) : ?>
                         <section class="collective-single__section">
-                            <h2><?php esc_html_e('Objectifs', 'lemur'); ?></h2>
+                            <h2 class="collective-single__heading"><?php esc_html_e('Objectifs', 'lemur'); ?></h2>
                             <ul class="collective-single__objectives">
                                 <?php foreach ($objectives as $objective) : ?>
                                     <li><?php echo esc_html($objective); ?></li>
@@ -80,53 +68,62 @@ $categories = get_the_terms($collective_id, Collectives::TAXONOMY);
                             </ul>
                         </section>
                     <?php endif; ?>
+                    <?php if ($practical_content !== '') : ?>
+                        <section class="collective-single__section">
+                            <h2 class="collective-single__heading"><?php esc_html_e('En pratique', 'lemur'); ?></h2>
+                            <div class="collective-single__description">
+                                <?php echo wp_kses_post($practical_content); ?>
+                            </div>
+                        </section>
+                    <?php endif; ?>
                 </div>
 
-                <aside class="collective-single__sidebar">
-                    <div class="collective-info-card">
-                        <div class="collective-info-card__header">
-                            <span class="collective-info-card__accent" aria-hidden="true"></span>
-                            <h2 class="collective-info-card__title"><?php esc_html_e('Informations', 'lemur'); ?></h2>
-                        </div>
+                <?php if ($has_practical_info) : ?>
+                    <aside class="collective-aside frame" aria-labelledby="collective-aside-title">
+                        <h2 id="collective-aside-title" class="collective-aside__title">
+                            <?php echo esc_html($has_details ? __('Informations pratiques', 'lemur') : __('Contact du collectif', 'lemur')); ?>
+                        </h2>
 
-                        <div class="collective-info-card__body">
-                            <?php if ($meeting_frequency) : ?>
-                                <div class="collective-info-card__item">
-                                    <span class="collective-info-card__icon" aria-hidden="true">
-                                        <?php echo lemur_ui_icon('calendar', ['width' => 20, 'height' => 20]); ?>
-                                    </span>
-                                    <div class="collective-info-card__content">
-                                        <dt class="collective-info-card__label"><?php esc_html_e('Reunions', 'lemur'); ?></dt>
-                                        <dd class="collective-info-card__value"><?php echo esc_html($meeting_frequency); ?></dd>
+                        <?php if ($has_details) : ?>
+                            <dl class="collective-aside__list">
+                                <?php if ($meeting_frequency !== '') : ?>
+                                    <div class="collective-aside__item">
+                                        <dt class="eyebrow"><?php esc_html_e('Réunions', 'lemur'); ?></dt>
+                                        <dd class="collective-aside__value"><?php echo esc_html($meeting_frequency); ?></dd>
                                     </div>
-                                </div>
-                            <?php endif; ?>
+                                <?php endif; ?>
 
-                            <?php if ($mailing_list) : ?>
-                                <div class="collective-info-card__item">
-                                    <span class="collective-info-card__icon" aria-hidden="true">
-                                        <?php echo lemur_ui_icon('mail', ['width' => 20, 'height' => 20]); ?>
-                                    </span>
-                                    <div class="collective-info-card__content">
-                                        <dt class="collective-info-card__label"><?php esc_html_e('Liste de diffusion', 'lemur'); ?></dt>
-                                        <dd class="collective-info-card__value"><?php echo esc_html($mailing_list); ?></dd>
+                                <?php if ($show_list) : ?>
+                                    <div class="collective-aside__item">
+                                        <dt class="eyebrow"><?php esc_html_e('Liste de diffusion', 'lemur'); ?></dt>
+                                        <dd class="collective-aside__value">
+                                            <?php
+                                            if ($list_address !== '') {
+                                                lemur_the_email($list_address, strstr($list_address, '@', true) . '@', ['inline' => true]);
+                                            } else {
+                                                echo esc_html($mailing_list . '@');
+                                            }
+                                            ?>
+                                        </dd>
                                     </div>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <?php if ($email) : ?>
-                            <div class="collective-info-card__cta">
-                                <?php lemur_the_email($email, __('Contacter le collectif', 'lemur'), ['button_style' => 'primary', 'class' => 'collective-info-card__button']); ?>
-                            </div>
+                                <?php endif; ?>
+                            </dl>
                         <?php endif; ?>
-                    </div>
-                </aside>
-            </div>
 
-            <nav class="collective-single__nav">
-                <a href="<?php echo esc_url(home_url('/les-collectifs/')); ?>" class="collective-single__back">
-                    &larr; <?php esc_html_e('Tous les collectifs', 'lemur'); ?>
+                        <?php
+                        if ($contact_email !== '') {
+                            lemur_the_email($contact_email);
+                        }
+                        ?>
+                    </aside>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <nav class="collective-single__nav" aria-label="<?php esc_attr_e('Navigation des collectifs', 'lemur'); ?>">
+                <a href="<?php echo esc_url(home_url('/les-collectifs/')); ?>" class="btn btn--secondary btn--sm">
+                    <?php echo lemur_ui_icon('chevron-left', ['width' => 16, 'height' => 16]); ?>
+                    <?php esc_html_e('Retour aux collectifs', 'lemur'); ?>
                 </a>
             </nav>
         </div>

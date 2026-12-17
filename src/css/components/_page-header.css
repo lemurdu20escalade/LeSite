@@ -1,0 +1,53 @@
+/**
+ * Page header
+ *
+ * Opening band of every inner page: label, title, optional lead.
+ *
+ * @package Lemur
+ */
+
+.page-header {
+  /* Every text role flips to white on the blue ground, so nested components
+     (post meta, pills, links) stay readable without their own override. */
+  --color-heading: var(--color-text-inverse);
+  --color-text-accent: var(--color-text-inverse);
+  --color-text-primary: var(--color-text-inverse);
+  --color-text-body: var(--color-text-inverse);
+  --color-text-secondary: var(--color-text-inverse);
+  --color-text-muted: var(--color-text-inverse);
+  --color-text-link: var(--color-text-inverse);
+  --color-text-link-hover: var(--color-text-inverse);
+  --color-focus: var(--color-text-inverse);
+
+  padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  color: var(--color-text-inverse);
+  background-color: var(--color-primary-600);
+}
+
+.page-header__title {
+  max-width: 22ch;
+  margin-bottom: 0;
+  font-size: var(--fontSize-6xl);
+}
+
+.page-header .eyebrow {
+  margin-bottom: var(--spacing-3);
+}
+
+/* Same faded hairline at rest as the hero links, for the same reason. */
+.page-header a:not(.btn) {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color var(--transition-fast);
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.page-header__lead {
+  max-width: 60ch;
+  margin-top: var(--spacing-4);
+  margin-bottom: 0;
+  font-size: var(--fontSize-lg);
+}

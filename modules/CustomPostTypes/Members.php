@@ -16,26 +16,14 @@ use Carbon_Fields\Field;
 use Lemur\CustomPostTypes\Traits\HasDefaultTerms;
 use Lemur\CustomPostTypes\Traits\HasOrderField;
 
-/**
- * Members CPT with taxonomy and custom fields
- */
 class Members
 {
     use HasDefaultTerms;
     use HasOrderField;
-    /**
-     * Post type slug
-     */
     public const POST_TYPE = 'membres';
 
-    /**
-     * Taxonomy slug
-     */
     public const TAXONOMY = 'role-membre';
 
-    /**
-     * Field keys
-     */
     public const FIELD_FUNCTION = 'member_function';
     public const FIELD_EMAIL = 'member_email';
     public const FIELD_PHONE = 'member_phone';
@@ -44,27 +32,19 @@ class Members
     public const FIELD_CERTIFICATIONS = 'member_certifications';
     public const FIELD_SINCE = 'member_since';
 
-    /**
-     * Initialize the Members CPT
-     */
     public static function init(): void
     {
         add_action('init', [self::class, 'register']);
         add_action('init', [self::class, 'registerTaxonomy']);
         add_action('carbon_fields_register_fields', [self::class, 'registerFields']);
 
-        // Admin columns
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [self::class, 'addAdminColumns']);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [self::class, 'renderAdminColumns'], 10, 2);
         add_filter('manage_edit-' . self::POST_TYPE . '_sortable_columns', [self::class, 'sortableColumns']);
 
-        // Order by custom field in admin
         add_action('pre_get_posts', [self::class, 'orderByCustomField']);
     }
 
-    /**
-     * Register the post type
-     */
     public static function register(): void
     {
         $labels = [
@@ -105,9 +85,6 @@ class Members
         register_post_type(self::POST_TYPE, $args);
     }
 
-    /**
-     * Register the member role taxonomy
-     */
     public static function registerTaxonomy(): void
     {
         $labels = [
@@ -134,13 +111,9 @@ class Members
 
         register_taxonomy(self::TAXONOMY, [self::POST_TYPE], $args);
 
-        // Add default terms
         self::insertDefaultTerms();
     }
 
-    /**
-     * Insert default taxonomy terms
-     */
     private static function insertDefaultTerms(): void
     {
         self::insertTermsOnce(self::TAXONOMY, [
@@ -151,48 +124,38 @@ class Members
         ]);
     }
 
-    /**
-     * Register Carbon Fields for members
-     */
     public static function registerFields(): void
     {
         Container::make('post_meta', __('Informations du membre', 'lemur'))
             ->where('post_type', '=', self::POST_TYPE)
-            ->add_fields([
+            ->add_tab(__('Fonction et affichage', 'lemur'), [
                 Field::make('text', self::FIELD_FUNCTION, __('Fonction', 'lemur'))
                     ->set_attribute('placeholder', 'Président, Encadrant SAE...')
-                    ->set_width(60),
+                    ->set_width(75),
 
-                Field::make('select', self::FIELD_ORDER, __('Ordre', 'lemur'))
+                Field::make('select', self::FIELD_ORDER, __('Ordre d’affichage', 'lemur'))
                     ->set_options(self::getOrderOptions())
                     ->set_default_value('10')
-                    ->set_width(20)
-                    ->set_help_text(__('Tri sur la page', 'lemur')),
+                    ->set_width(25)
+                    ->set_help_text(__('Sert au tri de la liste « Équipe » dans WordPress. Dans un bloc Équipe, l’ordre suit la sélection.', 'lemur')),
 
-                Field::make('text', self::FIELD_SINCE, __('Depuis', 'lemur'))
+                Field::make('rich_text', self::FIELD_BIO, __('Biographie publique', 'lemur'))
+                    ->set_rows(4)
+                    ->set_help_text(__('Affichée lorsque cette fiche est sélectionnée dans un bloc Équipe.', 'lemur')),
+            ])
+            ->add_tab(__('Informations internes', 'lemur'), [
+                Field::make('text', self::FIELD_SINCE, __('En fonction depuis', 'lemur'))
                     ->set_attribute('placeholder', date('Y'))
-                    ->set_width(20),
+                    ->set_width(25)
+                    ->set_help_text(__('Repère interne pour le suivi des fonctions.', 'lemur')),
 
-                Field::make('text', self::FIELD_EMAIL, __('Email', 'lemur'))
-                    ->set_attribute('placeholder', 'prenom@example.org')
-                    ->set_attribute('type', 'email')
-                    ->set_width(50),
-
-                Field::make('text', self::FIELD_PHONE, __('Téléphone', 'lemur'))
-                    ->set_attribute('placeholder', '06 12 34 56 78')
-                    ->set_width(50),
-
-                Field::make('rich_text', self::FIELD_BIO, __('Biographie', 'lemur'))
-                    ->set_rows(4),
-
-                Field::make('text', self::FIELD_CERTIFICATIONS, __('Certifications / Diplômes', 'lemur'))
-                    ->set_attribute('placeholder', 'BEES, Initiateur FFME...'),
+                Field::make('text', self::FIELD_CERTIFICATIONS, __('Certifications et diplômes', 'lemur'))
+                    ->set_attribute('placeholder', 'BEES, Initiateur FFME...')
+                    ->set_help_text(__('Repère interne pour le suivi des qualifications.', 'lemur')),
             ]);
     }
 
     /**
-     * Add custom admin columns
-     *
      * @param array<string, string> $columns Existing columns
      * @return array<string, string>
      */
@@ -216,12 +179,6 @@ class Members
         return $new_columns;
     }
 
-    /**
-     * Render custom admin columns
-     *
-     * @param string $column  Column key
-     * @param int    $post_id Post ID
-     */
     public static function renderAdminColumns(string $column, int $post_id): void
     {
         switch ($column) {
@@ -247,8 +204,6 @@ class Members
     }
 
     /**
-     * Make columns sortable
-     *
      * @param array<string, string> $columns Sortable columns
      * @return array<string, string>
      */
@@ -258,11 +213,6 @@ class Members
         return $columns;
     }
 
-    /**
-     * Order by custom field in admin
-     *
-     * @param \WP_Query $query The query object
-     */
     public static function orderByCustomField(\WP_Query $query): void
     {
         if (!is_admin() || !$query->is_main_query()) {
@@ -290,25 +240,4 @@ class Members
         }
     }
 
-    /**
-     * Get member meta data
-     *
-     * @param int $post_id Member post ID
-     * @return array<string, mixed>
-     */
-    public static function getMemberMeta(int $post_id): array
-    {
-        return [
-            'name'           => get_the_title($post_id),
-            'function'       => carbon_get_post_meta($post_id, self::FIELD_FUNCTION),
-            'email'          => carbon_get_post_meta($post_id, self::FIELD_EMAIL),
-            'phone'          => carbon_get_post_meta($post_id, self::FIELD_PHONE),
-            'bio'            => carbon_get_post_meta($post_id, self::FIELD_BIO),
-            'order'          => carbon_get_post_meta($post_id, self::FIELD_ORDER),
-            'certifications' => carbon_get_post_meta($post_id, self::FIELD_CERTIFICATIONS),
-            'since'          => carbon_get_post_meta($post_id, self::FIELD_SINCE),
-            'photo_id'       => get_post_thumbnail_id($post_id),
-            'photo_url'      => get_the_post_thumbnail_url($post_id, 'lemur-team'),
-        ];
-    }
 }

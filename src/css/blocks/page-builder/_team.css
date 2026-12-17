@@ -1,0 +1,50 @@
+/**
+ * Page builder: Team
+ *
+ * @package Lemur
+ */
+
+/* Fixed column counts: a lone member must not stretch to the full row. */
+.block-team__grid {
+  display: grid;
+  gap: var(--spacing-8) var(--grid-gap);
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.block-team__photo-wrapper {
+  margin-bottom: var(--spacing-4);
+}
+
+.block-team__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--borderRadius-2xl);
+}
+
+.block-team__name {
+  font-size: var(--fontSize-lg);
+  margin-bottom: var(--spacing-2);
+}
+
+.block-team__role {
+  margin-bottom: var(--spacing-2);
+}
+
+.block-team__bio {
+  font-size: var(--fontSize-sm);
+  margin-bottom: 0;
+}

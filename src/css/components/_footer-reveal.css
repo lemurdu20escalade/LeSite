@@ -1,0 +1,55 @@
+/**
+ * Footer reveal
+ *
+ * The footer enters at scroll speed while its content (.site-footer__body)
+ * starts higher and rises slower, uncovered by the footer's clipping top edge:
+ * it reads as a footer lying under the page. Scroll-driven, no JavaScript;
+ * without `view-timeline` or with reduced motion the footer stays classic.
+ *
+ * The start offset is a share of the footer height (100% of the body, which
+ * carries all of it), capped to the same share of the viewport: the offset is
+ * back to 0 at the latest when the footer top reaches the viewport top.
+ * .site-main already fills the viewport, so the footer never shows mid-entry
+ * on arrival.
+ *
+ * @package Lemur
+ */
+
+.site-footer {
+    /* Share of the scroll absorbed by the content: 0 = classic footer, 0.5 = half speed. */
+    --footer-reveal-ratio: 0.5;
+
+    overflow: clip;
+}
+
+@supports (view-timeline-name: --footer-reveal) {
+    @media (prefers-reduced-motion: no-preference) {
+        .site-footer {
+            view-timeline: --footer-reveal block;
+        }
+
+        /* `animation` resets `animation-timeline`: the shorthand comes first. */
+        .site-footer__body {
+            animation: footer-reveal linear both;
+            animation-timeline: --footer-reveal;
+            animation-range: entry 0% entry 100%;
+        }
+
+        /* The browser scrolls a focused element into view from its shifted
+           place, ignoring the clip: the link could stay hidden above the
+           footer edge (WCAG 2.4.11). Keyboard focus restores the layout. */
+        .site-footer:has(:focus-visible) .site-footer__body {
+            animation: none;
+        }
+    }
+}
+
+@keyframes footer-reveal {
+    from {
+        translate: 0 calc(-1 * var(--footer-reveal-ratio) * min(100%, 100dvh));
+    }
+
+    to {
+        translate: 0 0;
+    }
+}

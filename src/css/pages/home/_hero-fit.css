@@ -1,0 +1,45 @@
+/**
+ * Home: hero height
+ *
+ * On desktop the poster fills the window under the header, and on short
+ * windows it tightens so that the schedule is not cut off below the fold.
+ *
+ * @package Lemur
+ */
+
+@media (min-width: 900px) {
+  /* Capped so the poster does not turn into a tower on very tall screens. */
+  .home-hero {
+    grid-template-rows: 1fr auto;
+    min-height: min(calc(100svh - var(--header-height)), 50rem);
+  }
+
+  .home-hero__lead {
+    align-content: center;
+  }
+}
+
+/* Keep the same reading order on short desktop windows with tighter spacing. */
+@media (min-width: 900px) and (max-height: 56rem) {
+  .home-hero__lead {
+    padding-block: clamp(1.5rem, 5.5vh, 3.5rem) clamp(1.5rem, 4.5vh, 3rem);
+  }
+
+  .home-hero__title {
+    font-size: clamp(2.125rem, min(4.6vw, 8.6vh), 4.5rem);
+  }
+
+  .home-hero__subtitle {
+    margin-top: clamp(0.75rem, 2vh, 1.5rem);
+  }
+
+  .home-hero__actions {
+    margin-top: clamp(1rem, 3vh, 2rem);
+  }
+
+  .home-hero__programme {
+    row-gap: var(--spacing-4);
+    padding-block: clamp(1.25rem, 3.4vh, 2.5rem);
+  }
+
+}

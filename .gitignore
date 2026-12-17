@@ -1,41 +1,17 @@
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-._*
+# Dépendances et build, régénérés par composer install et npm run build
+/vendor/
+node_modules/
+/dist/
 
-# IDE
+# Secrets
+.env
+.env.*
+
+# Système et éditeurs
+.DS_Store
+._*
 .idea/
 .vscode/
-*.sublime-*
 
-# Composer
-/vendor/
-
-# Node.js
-node_modules/
-package-lock.json
-npm-debug.log*
-
-# Build
-/dist/
-/build/
-
-# Cache
-.cache/
-*.cache
-
-# Logs
+# Journaux
 *.log
-
-# Environment
-.env
-.env.local
-.env.*.local
-
-# Temporary
-*.tmp
-*.temp
-
-# Seed data (contains real organization data)
-/includes/seed-data.php
